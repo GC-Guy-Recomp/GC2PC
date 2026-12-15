@@ -9,7 +9,7 @@ You bring your own games and BIOS files. **Nothing from Nintendo or from any gam
 
 Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
 
-This is a passion project of my own. I've been working with Claude for months on making a universal re-compiler. I hope you enjoy! 
+This is a passion project that I've wanted as a reality for most of my adult life. The Gamecube has always been my favorite console and I've always wanted to play my games on pc. I've been working with Claude for months on making a universal re-compiler for every game on the system, but I'm also the only one who has been testing these games. Progress has been a little slow, but I feel like now it's at the point where other people can finally enjoy some of their childhood classics, but in a more modern experience. I work on this when I can and any feedback is appreciated. The more feedback, the sooner I can make this completely universal. I hope you enjoy! 
 
 
 ## Contents
@@ -246,6 +246,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
+| Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues. Must be run with the Gamecube Launcher |
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
@@ -315,7 +316,6 @@ You can boot these, but they may be unplayable.
 |---|---|---|---|
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
-| Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | All boot graphics are black. Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
