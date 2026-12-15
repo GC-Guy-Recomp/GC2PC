@@ -246,7 +246,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
-| Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues |
+| Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues. Must be run with the Gamecube Launcher |
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
