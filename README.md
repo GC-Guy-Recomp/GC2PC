@@ -249,8 +249,12 @@ No known problems in the developer's tests. (May have widescreen pop-ins)
 | Mario Party 4 (USA) (v1.01) | `GMPE01` | Partial | Widescreen pop-in fix not working |
 | Naruto Clash of Ninja 2 | `GNUEDA` | Yes | Zooms passed the first screen during boot. |
 | NFL Blitz Pro (USA) | `GFVE5D` | Partial | Widescreen pop-in fix doesn't work |
+| NFL Blitz 2003 (USA) | `GO3E5D` | Yes | Huge audio stutters in the main menu. |
 | Pac-Man World Rally (USA) | `G89EAF` | Yes |
+| Paper Mario - The Thousand-Year Door | `G8ME01` | Partial | With widescreen pop-in fix, the ui is slightly off when in a battle. |
+| Pikmin | `GPIE01` | Yes | Zooms passed the nintendo logo at boot. |
 | Pikmin 2 | `GPVE01` | Yes |
+| Pokemon Colosseum | `GC6E01` | Yes | Some pokemon models like Sharpedo are weirdly textured. |
 | Rampage - Total Destruction | `GXNE5D` | Yes |
 | Sonic Riders | `GXEE8P` | Yes |
 | Soulcalibur II | `GRSEAF` | Yes |
@@ -289,13 +293,9 @@ You can play these; the notes say what is still wrong.
 | Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
 | Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | NCAA College Basketball 2K3 | `GNKE8P` | Partial | Crashes just before the main menu. |
-| NFL Blitz 2003 (USA) | `GO3E5D` | Yes | Huge audio stutters in the main menu. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using 48:9. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
-| Paper Mario - The Thousand-Year Door | `G8ME01` | Partial | With widescreen pop-in fix, the ui is slightly off when in a battle. |
-| Pikmin | `GPIE01` | Yes | Zooms passed the nintendo logo at boot. |
-| Pokemon Colosseum | `GC6E01` | Yes | Some pokemon models like Sharpedo are weirdly textured. |
 | Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. |
 | Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
