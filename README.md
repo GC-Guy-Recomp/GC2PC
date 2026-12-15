@@ -246,9 +246,11 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
-| Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues.
+| Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues |
+| Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
+| Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Widescreen pop-in fix not working |
 | Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 
 4:3 area and arrows over machines aren't staying over the machines. |
 | Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
@@ -261,6 +263,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Mario Kart - Double Dash!! | `GM4E01` | Partial | Widescreen pop-in fix not working |
 | Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
 | Mario Party 4 (USA) (v1.01) | `GMPE01` | Partial | Widescreen pop-in fix not working |
+| Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
 | Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Widescreen pop-in fix not working |
 | Naruto Clash of Ninja 2 | `GNUEDA` | Yes | Zooms passed the first screen during boot. |
@@ -309,14 +312,10 @@ You can boot these, but they may be unplayable.
 |---|---|---|---|
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
-| FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the going into gameplay. Glitchy graphics on ea logo boot. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
-| Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
-| Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
-| Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
@@ -331,6 +330,7 @@ Boots, but with serious problems.
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
 | Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Game crashed when loading gameplay. |
+| FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the going into gameplay. Glitchy graphics on ea logo boot. |
 | Fight Night Round 2 | `GEYE69` | No | Glitchy graphics on boot logos. Graphics missing in the main menu. When selecting "Fight Now" the game showed a black screen and shot up to 120fps before crashing. |
 | Mario Party 5 (USA) | `GP5E01` | No | Can't progress past the opening of the main menu. Main menu looks small. No text on the speech bubble of the main menu. |
 | NBA Street V3 | `G3VE69` | Partial | Graphical glitches throughout the game. Audio stutters throughout the game. Crashed at the start of gameplay. |
