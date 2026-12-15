@@ -9,7 +9,7 @@ You bring your own games and BIOS files. **Nothing from Nintendo or from any gam
 
 Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
 
-This is a passion project that I've wanted as a reality for most of my adult life. The Gamecube has always been my favorite console and I've always wanted to play my games on pc. I've been working with Claude for months on making a universal re-compiler for every game on the system, but I'm also the only one who has been testing these games. Progress has been a little slow, but I feel like now it's at the point where other people can finally enjoy some of their childhood classics, but in a more modern experience. I work on this when I can and any feedback is appreciated. The more feedback, the sooner I can make this completely universal. I hope you enjoy! 
+This is a passion project that I've wanted as a reality for most of my adult life. The Gamecube has always been my favorite console and I've always wanted to play my games on pc. I've been working with Claude for months on making a universal re-compiler for every game on the system, but I'm also the only one who has been testing these games. Progress has been a little slow, but I feel like now it's at the point where other people can finally enjoy some of their childhood classics, but in a more modern experience. I work on this when I can and any feedback is appreciated. The more feedback, the sooner I can make this completely universal. I recommend using the Gamecube Menu launcher while using this program for the best experience. Enjoy! 
 
 
 ## Contents
@@ -46,11 +46,10 @@ This is a passion project that I've wanted as a reality for most of my adult lif
 - **BIOS files (optional):** your own dumps, for the GameCube Menu and Game Boy games. See [BIOS files](#bios-files).
 
 ## Setup
-1. **Get gc2pc.** Download `gc2pc_portable_3.1.0.zip` from the [Releases](../../releases) page and unzip it anywhere, such as `C:\Games\gc2pc`.
-   Don't download the repository's "Code" zip. Use the release.
+1. **Get gc2pc.** Download `gc2pc_portable_X.X.X.zip` from the [Releases](../../releases) page and unzip it anywhere, such as `C:\Games\gc2pc`.
 2. **Keep the folder layout.** The folders must stay next to each other:
    ```
-   gc2pc_portable_3.1.0\
+   gc2pc_portable_X.X.X\
      BIOS\GameCube  BIOS\GBA  BIOS\GBC  BIOS\GB   your BIOS files (each folder has a note saying which file goes there)
      Roms\GC  Roms\GBA  Roms\GBC  Roms\GB         your games
      DLSS\                                         optional: your neural-rendering files (see DLSS setup)
@@ -66,7 +65,7 @@ This is a passion project that I've wanted as a reality for most of my adult lif
 2. **Wait for conversion.** A console window converts the games.
    - The first conversion takes 30 to 90 minutes. Later ones are much faster.
    - Two games convert at the same time by default. Change this in `gc2pc\convert.ini` with `parallel_games`.
-3. **Play.** Double-click a game marked **Ready** in the list. Each game also gets a `Play - <game>.bat` you can use directly.
+3. **Play.** Double-click a game marked **Ready** in the list. Each game also gets a `Play - <game>.bat` you can use directly. You may also use the new .exe file itself. 
 4. **After a gc2pc update, convert your games again** so they get the fixes.
 
 The launcher's **Compatibility** column shows how each game did in the developer's last test.
@@ -359,6 +358,7 @@ Boots, but with serious problems.
 - **Cartridge Art:** Gameboy games within the Gamecube launcher will look like the actual cartridges.
 - **Manuals:** Opening the box of a game within the Gamecube launcher will include the game manual.
 - **Controllers:** Steam Controller may have binding issues. 
+- **GameCube Menu:** Prevent the menu from leaving full screen during conversions when already in full screen mode. 
 
 ## Reporting a problem
 Open an [issue](../../issues) and include:
