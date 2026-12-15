@@ -245,6 +245,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Disney-Pixar The Incredibles | `GICE78` | Yes |
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
+| Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
 | Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues.
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
@@ -266,6 +267,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Pikmin 2 | `GPVE01` | Yes |
 | Pokemon Colosseum | `GC6E01` | Yes | Some pokemon models like Sharpedo are weirdly textured. |
 | Rampage - Total Destruction | `GXNE5D` | Yes |
+| Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | 
 | Sonic Riders | `GXEE8P` | Yes |
 | Soulcalibur II | `GRSEAF` | Yes |
 | Spyro - Enter the Dragonfly | `GS8E7D` | Yes |
@@ -288,7 +290,6 @@ You can boot these, but they may crash at some point or be unplayable.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
-| Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
@@ -302,14 +303,12 @@ You can boot these, but they may crash at some point or be unplayable.
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
 | Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Graphics popin just passed the 4:3 area when playing in 48:9. |
-| NCAA College Basketball 2K3 | `GNKE8P` | Partial | Crashes just before the main menu. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using 48:9. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
 | Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. Game is stretched in 48:9. |
 | Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
-| Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | Graphics slowly load in on main menu and gameplay. |
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
@@ -332,6 +331,7 @@ Boots, but with serious problems.
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
 | Mario Party 5 (USA) | `GP5E01` | No | Can't progress past the opening of the main menu. Main menu looks small. No text on the speech bubble of the main menu. |
 | NBA Street V3 | `G3VE69` | Partial | Graphical glitches throughout the game. Audio stutters throughout the game. Crashed at the start of gameplay. |
+| NCAA College Basketball 2K3 | `GNKE8P` | Partial | Crashes just before the main menu. |
 | Need for Speed - Hot Pursuit 2 | `GH2E69` | Partial | Graphical errors on boot videos and main menu. Crashed when it finished loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | No | Freezes shortly after booting. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
