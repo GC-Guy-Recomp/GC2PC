@@ -228,7 +228,7 @@ The **48:9** column shows how well widescreen up to triple monitors works: **Yes
 No known problems in the developer's tests. (May have widescreen pop-ins)
 
 | Game | ID | 48:9 | Known issues |
-|---|---|---|
+|---|---|---|---|
 | Animal Crossing | `GAFE01` | Partial | Widescreen pop-in fix doesn't work |
 | Billy Hatcher and the Giant Egg | `GEZE8P` | Partial | Widescreen pop-in fix doesn't work |
 | Burnout | `GBOE51` | Yes |
