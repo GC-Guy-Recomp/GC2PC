@@ -345,13 +345,12 @@ Boots, but with serious problems.
 
 
 ## Still in progress
-- **Game fixes:** the games marked "partly working" above are worked on test round by test round.
 - **Widescreen "pop-in" fix:** this optional fix shows objects at the far edges of a 48:9 view. It doesn't work in every game yet.
-- **Pokémon XD and Colosseum:** a fix for lines across the screen and stretched models during battles is being tested.
 - **European and Japanese versions:** not supported yet. Only USA games work.
 - **Wii games:** not supported yet. GameCube comes first.
 - **Netplay:** planned.
 - **Neural rendering (DLSS 5) on older cards:** depends on files outside gc2pc. See the DLSS section.
+- **Cartridge art for Gameboy games within the Gamecube launcher.
 
 ## Reporting a problem
 Open an [issue](../../issues) and include:
