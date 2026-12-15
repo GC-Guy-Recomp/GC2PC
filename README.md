@@ -277,6 +277,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Super Mario Strikers | `G4QE01` | Partial | Loading screen shows 2 loading bars. Stadium video when starting a match is mostly a blue color with widescreen popin fix enabled. |
 | Super Mario Sunshine | `GMSE01` | Yes | Reflections on the water aren't quite right. Widescreen pop-in fix stops working as well after picking up FLUDD - Other characters will pop-in after getting FLUDD. |
 | Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | 
+| Swingerz Golf | `GWGE4F` | Yes | 
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
 | Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
@@ -337,7 +338,6 @@ Boots, but with serious problems.
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
 | Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | No | No graphics, just a black screen |
-| Swingerz Golf | `GWGE4F` | Yes | Can no longer get into main menu. |
 | Tony Hawk's Pro Skater 3 | `GT3E52` | Yes | Music stutters in gameplay. Green bar at the top of boot videos. Weird shadows in some levels. |
 
 ## Still in progress
