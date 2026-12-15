@@ -300,6 +300,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
 | Tony Hawk's Pro Skater 3 | `GT3E52` | Yes | Music stutters in gameplay. Green bar at the top of boot videos. Weird shadows in some levels. |
+| Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
 | Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
 | Viewtiful Joe | `GVJE08` | Yes |
 | WarioWare, Inc. - Mega Party Game$! | `GZWE01` | Partial |
@@ -315,14 +316,12 @@ You can boot these, but they may be unplayable.
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
-| Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | All boot graphics are black. Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
-| Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
-| Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
+
 
 
 ### Not working
@@ -339,6 +338,7 @@ Boots, but with serious problems.
 | Need for Speed - Hot Pursuit 2 | `GH2E69` | Partial | Graphical errors on boot videos and main menu. Crashed when it finished loading gameplay. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
+| Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
 
 
