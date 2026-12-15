@@ -249,7 +249,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
-| Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes |
+| Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes | Missing or incorrect graphics. |
 | Mario Kart - Double Dash!! | `GM4E01` | Partial | Widescreen pop-in fix not working |
 | Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
 | Mario Party 4 (USA) (v1.01) | `GMPE01` | Partial | Widescreen pop-in fix not working |
