@@ -1,0 +1,2 @@
+Put your own Game Boy Color BIOS here: a 2304-byte file (gbc_bios.bin).
+Used by the Game Boy Player for Game Boy Color and Game Boy games (the real Player's colours).

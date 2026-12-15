@@ -1,0 +1,2 @@
+Put your own Game Boy BIOS here: a 256-byte file (gb_bios.bin).
+Used for Game Boy games when Launcher Settings > Game Boy games > Original Game Boy games' colours = Original green.

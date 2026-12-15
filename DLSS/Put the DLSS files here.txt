@@ -1,0 +1,4 @@
+DLSS: run gc2pc\DLSS Setup.bat - it gets everything DLSS needs by itself (see README.txt, DLSS).
+Optional, for neural rendering only: put your own copies of these two files here, then run DLSS Setup again:
+  nvngx_dlssnr.dll       (NVIDIA's DLSS 5 neural-rendering runtime; not included with gc2pc)
+  renodx-dlss5.addon64   (the RenoDX DLSS 5 ReShade add-on, v4.7; not included with gc2pc)

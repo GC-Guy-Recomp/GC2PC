@@ -1,0 +1,2 @@
+Put your own GameCube BIOS (IPL) dump here: a 2 MB .bin (for example gc-ntsc-12.bin).
+Then run gc2pc\Make GameCube Menu.bat and choose it.

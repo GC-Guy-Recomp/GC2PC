@@ -1,0 +1,1 @@
+Put your Game Boy Color games here (.gbc).  A save with the same name (.sav) next to a game is used.

@@ -1,0 +1,59 @@
+# gc2pc: never put games, BIOS files, saves, converted games or NVIDIA / add-on files in this repository.
+# Your own files in BIOS\, Roms\ and DLSS\ (only the notes are shared):
+BIOS/**
+!BIOS/**/
+!BIOS/**/Put your * here.txt
+Roms/**
+!Roms/**/
+!Roms/**/Put your games here.txt
+DLSS/**
+!DLSS/Put the DLSS files here.txt
+# made on your PC by gc2pc:
+gc2pc/Ports/
+gc2pc/build/
+gc2pc/GBA/
+gc2pc/TexturePacks/
+gc2pc/dlss_pack/
+gc2pc/dlss_setup/
+gc2pc/Play - *.bat
+gc2pc/GameCubeMenu*
+gc2pc/launcher.cfg
+gc2pc/sram.bin
+# disc images, ROMs, saves, BIOS dumps
+*.iso
+*.gcm
+*.rvz
+*.gcz
+*.ciso
+*.wbfs
+*.wia
+*.nkit
+*.dol
+*.rel
+*.gba
+*.gbc
+*.gb
+*.sgb
+*.sav
+*.srm
+*.gci
+*.raw
+*.bin
+# programs, libraries, NVIDIA and add-on files
+*.exe
+*.dll
+*.pdb
+*.lib
+*.obj
+*.addon64
+*.addon32
+*nvngx*
+# logs, captures, temporary files
+*.log
+*.ppm
+gxtrace_*.txt
+gxraw_*.bin
+__pycache__/
+*.pyc
+*.gc2tmp
+*.zip

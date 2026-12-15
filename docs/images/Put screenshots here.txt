@@ -1,0 +1,3 @@
+Put screenshots here (.png or .jpg), for example 1-gamecube-menu.png, 2-game.png.
+"Make Portable 3.bat" shows every picture in this folder at the top of README.md (in name order).
+Use your own screenshots only, never box art or other pictures you didn't make.

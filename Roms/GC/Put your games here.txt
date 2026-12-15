@@ -1,0 +1,1 @@
+Put your GameCube games here: .iso / .gcm disc images, or extracted discs (a folder with sys and files).

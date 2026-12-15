@@ -1,0 +1,2 @@
+# gc2pc: keep every file exactly as the package has it (no line-ending changes: the .bat / .ps1 files need theirs)
+* -text

@@ -1,0 +1,109 @@
+GXAbortFrame|void|void
+GXAdjustForOverscan|void|GXRenderModeObj* rmin, GXRenderModeObj* rmout, u16 hor, u16 ver
+GXBegin|void|GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts
+GXBeginDisplayList|void|void* list, u32 size
+GXCallDisplayList|void|const void* list, u32 nbytes
+GXClearVtxDesc|void|void
+GXCopyDisp|void|void* dest, GXBool clear
+GXCopyTex|void|void* dest, GXBool clear
+GXDrawCube|void|void
+GXDrawDone|void|void
+GXDrawSphere|void|u8 numMajor, u8 numMinor
+GXEndDisplayList|u32|void
+GXGetCPUFifo|GXFifoObj*|void
+GXGetCullMode|void|GXCullMode* mode
+GXGetFifoBase|void*|const GXFifoObj* fifo
+GXGetFifoSize|u32|const GXFifoObj* fifo
+GXGetGPStatus|void|GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt
+GXGetProjectionv|void|f32* p
+GXGetScissor|void|u32* left, u32* top, u32* wd, u32* ht
+GXGetTexBufferSize|u32|u16 width, u16 height, u32 format, GXBool mipmap, u8 max_lod
+GXGetTexObjData|void*|const GXTexObj* tex_obj
+GXGetTexObjFmt|GXTexFmt|const GXTexObj* tex_obj
+GXGetTexObjHeight|u16|const GXTexObj* tex_obj
+GXGetTexObjWidth|u16|const GXTexObj* tex_obj
+GXGetViewportv|void|f32* vp
+GXGetYScaleFactor|f32|u16 efbHeight, u16 xfbHeight
+GXInit|GXFifoObj*|void* base, u32 size
+GXInitFifoBase|void|GXFifoObj* fifo, void* base, u32 size
+GXInitLightAttn|void|GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2
+GXInitLightColor|void|GXLightObj* lt_obj, GXColor color
+GXInitLightDir|void|GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz
+GXInitLightDistAttn|void|GXLightObj* lt_obj, f32 ref_distance, f32 ref_brightness, GXDistAttnFn dist_func
+GXInitLightPos|void|GXLightObj* lt_obj, f32 x, f32 y, f32 z
+GXInitLightSpot|void|GXLightObj* lt_obj, f32 cutoff, GXSpotFn spot_func
+GXInitTexObj|void|GXTexObj* obj, const void* data, u16 width, u16 height, GXTexFmt format, GXTexWrapMode wrapS, GXTexWrapMode wrapT, GXBool mipmap
+GXInitTexObjCI|void|GXTexObj* obj, const void* data, u16 width, u16 height, GXCITexFmt format, GXTexWrapMode wrapS, GXTexWrapMode wrapT, GXBool mipmap, u32 tlut
+GXInitTexObjData|void|GXTexObj* obj, const void* data
+GXInitTexObjLOD|void|GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, f32 min_lod, f32 max_lod, f32 lod_bias, GXBool bias_clamp, GXBool do_edge_lod, GXAnisotropy max_aniso
+GXInitTlutObj|void|GXTlutObj* obj, const void* data, GXTlutFmt format, u16 entries
+GXInvalidateTexAll|void|
+GXInvalidateVtxCache|void|void
+GXLoadLightObjImm|void|GXLightObj* lt_obj, GXLightID light
+GXLoadNrmMtxImm|void|const void* mtx, u32 id
+GXLoadPosMtxImm|void|const void* mtx, u32 id
+GXLoadTexMtxImm|void|const void* mtx, u32 id, GXTexMtxType type
+GXLoadTexObj|void|GXTexObj* obj, GXTexMapID id
+GXLoadTlut|void|const GXTlutObj* obj, u32 idx
+GXPixModeSync|void|void
+GXProject|void|f32 x, f32 y, f32 z, const f32 mtx[3][4], const f32* pm, const f32* vp, f32* sx, f32* sy, f32* sz
+GXReadXfRasMetric|void|u32* xf_wait_in, u32* xf_wait_out, u32* ras_busy, u32* clocks
+GXSetAlphaCompare|void|GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1
+GXSetAlphaUpdate|void|GXBool update_enable
+GXSetArray|void|GXAttr attr, const void* data, u32 size, u8 stride, bool le
+GXSetBlendMode|void|GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op
+GXSetCPUFifo|void|GXFifoObj* fifo
+GXSetChanAmbColor|void|GXChannelID chan, GXColor amb_color
+GXSetChanCtrl|void|GXChannelID chan, GXBool enable, GXColorSrc amb_src, GXColorSrc mat_src, u32 light_mask, GXDiffuseFn diff_fn, GXAttnFn attn_fn
+GXSetChanMatColor|void|GXChannelID chan, GXColor mat_color
+GXSetColorUpdate|void|GXBool update_enable
+GXSetCopyClear|void|GXColor clear_clr, u32 clear_z
+GXSetCopyFilter|void|GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[7]
+GXSetCullMode|void|GXCullMode mode
+GXSetCurrentMtx|void|u32 id
+GXSetDispCopyDst|void|u16 wd, u16 ht
+GXSetDispCopyGamma|void|GXGamma gamma
+GXSetDispCopySrc|void|u16 left, u16 top, u16 wd, u16 ht
+GXSetDispCopyYScale|u32|f32 vscale
+GXSetFog|void|GXFogType type, f32 startz, f32 endz, f32 nearz, f32 farz, GXColor color
+GXSetGPFifo|void|GXFifoObj* fifo
+GXSetIndTexCoordScale|void|GXIndTexStageID indStage, GXIndTexScale scaleS, GXIndTexScale scaleT
+GXSetIndTexMtx|void|GXIndTexMtxID mtx_sel, const void* offset, s8 scale_exp
+GXSetIndTexOrder|void|GXIndTexStageID ind_stage, GXTexCoordID tex_coord, GXTexMapID tex_map
+GXSetLineWidth|void|u8 width, GXTexOffset texOffsets
+GXSetNumChans|void|u8 nChans
+GXSetNumIndStages|void|u8 nIndStages
+GXSetNumTevStages|void|u8 nStages
+GXSetNumTexGens|void|u8 nTexGens
+GXSetPixelFmt|void|GXPixelFmt pix_fmt, GXZFmt16 z_fmt
+GXSetProjection|void|const void* mtx, GXProjectionType type
+GXSetProjectionv|void|const f32* ptr
+GXSetScissor|void|u32 left, u32 top, u32 wd, u32 ht
+GXSetScissorBoxOffset|void|s32 x_off, s32 y_off
+GXSetTevAlphaIn|void|GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d
+GXSetTevAlphaOp|void|GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp, GXTevRegID out_reg
+GXSetTevColor|void|GXTevRegID id, GXColor color
+GXSetTevColorIn|void|GXTevStageID stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d
+GXSetTevColorOp|void|GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp, GXTevRegID out_reg
+GXSetTevColorS10|void|GXTevRegID id, GXColorS10 color
+GXSetTevDirect|void|GXTevStageID tev_stage
+GXSetTevIndWarp|void|GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXBool signed_offsets, GXBool replace_mode, GXIndTexMtxID matrix_sel
+GXSetTevKAlphaSel|void|GXTevStageID stage, GXTevKAlphaSel sel
+GXSetTevKColor|void|GXTevKColorID id, GXColor color
+GXSetTevKColorSel|void|GXTevStageID stage, GXTevKColorSel sel
+GXSetTevOp|void|GXTevStageID id, GXTevMode mode
+GXSetTevOrder|void|GXTevStageID stage, GXTexCoordID coord, GXTexMapID map, GXChannelID color
+GXSetTevSwapMode|void|GXTevStageID stage, GXTevSwapSel ras_sel, GXTevSwapSel tex_sel
+GXSetTevSwapModeTable|void|GXTevSwapSel table, GXTevColorChan red, GXTevColorChan green, GXTevColorChan blue, GXTevColorChan alpha
+GXSetTexCoordGen2|void|GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc src_param, u32 mtx, GXBool normalize, u32 postmtx
+GXSetTexCopyDst|void|u16 wd, u16 ht, GXTexFmt fmt, GXBool mipmap
+GXSetTexCopySrc|void|u16 left, u16 top, u16 wd, u16 ht
+GXSetViewport|void|f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz
+GXSetViewportJitter|void|f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz, u32 field
+GXSetVtxAttrFmt|void|GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 frac
+GXSetVtxAttrFmtv|void|GXVtxFmt vtxfmt, const GXVtxAttrFmtList* list
+GXSetVtxDesc|void|GXAttr attr, GXAttrType type
+GXSetZCompLoc|void|GXBool before_tex
+GXSetZMode|void|GXBool compare_enable, GXCompare func, GXBool update_enable
+GXSetZTexture|void|GXZTexOp op, GXTexFmt fmt, u32 bias
+GXTexModeSync|void|void

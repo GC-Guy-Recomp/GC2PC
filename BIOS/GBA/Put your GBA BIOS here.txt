@@ -1,0 +1,2 @@
+Put your own Game Boy Advance BIOS here: a 16 KB file (gba_bios.bin).
+Used by the Game Boy Player for Game Boy Advance games.
