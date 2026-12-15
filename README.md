@@ -284,7 +284,9 @@ You can play these; the notes say what is still wrong.
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Takes much longer to finish booting. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
+| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | Audio stutters in OoT and MM |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
+| Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
 | Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
@@ -327,8 +329,6 @@ Boots, but with serious problems.
 | FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the language. |
 | Fight Night Round 2 | `GEYE69` | No | Glitchy graphics on boot logos. Graphics missing in the main menu. When selecting "Fight Now" the game showed a black screen and shot up to 120fps before crashing. |
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
-| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | LoZ graphics are wrong. AoZ graphics are wrong. Ocarina of time displayed the save file screen but crashed when I hit continue without saving. |
-| Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
 | Mario Party 5 (USA) | `GP5E01` | No | Can't progress past the opening of the main menu. Main menu looks small. No text on the speech bubble of the main menu. |
 | NBA Street V3 | `G3VE69` | Partial | Graphical glitches throughout the game. Audio stutters throughout the game. Crashed at the start of gameplay. |
 | Need for Speed - Hot Pursuit 2 | `GH2E69` | Partial | Graphical errors on boot videos and main menu. Crashed when it finished loading gameplay. |
