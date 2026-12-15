@@ -238,6 +238,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Chibi-Robo! Plug into Adventure! | `GGTE01` | Partial |
 | Crash Nitro Kart (USA) | `GCNE7D` | Yes |
 | Digimon Rumble Arena 2 | `GD6EB2` | Yes | Widescreen pop-in fix doesn't work |
+| Digimon World 4 | `GDJEB2` | Partial | Character models don't fit in the menu when in 48:9. |
 | Disney-Pixar The Incredibles | `GICE78` | Yes |
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
@@ -277,7 +278,6 @@ You can play these; the notes say what is still wrong.
 | Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Levels are locked to 30fps instead of 60fps. Framerate drops in level. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
 | Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
-| Digimon World 4 | `GDJEB2` | Partial | Character models don't fit in the menu when in 48:9. Audio music clips in the main menu. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. No longer reaches gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
