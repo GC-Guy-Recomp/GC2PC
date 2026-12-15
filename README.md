@@ -223,7 +223,7 @@ These results come from the developer's own testing. Your results may differ.
 The **48:9** column shows how well widescreen up to triple monitors works: **Yes**, **Partial** or **No**.
 
 
-### Fully working
+### Mostly or Fully working
 Playable from start to finish. (May have widescreen pop-ins or other non-game breaking issues)
 
 | Game | ID | 48:9 | Known issues |
