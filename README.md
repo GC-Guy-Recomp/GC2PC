@@ -237,6 +237,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Capcom vs. SNK 2 EO | `GEOE08` | Yes |
 | Chibi-Robo! Plug into Adventure! | `GGTE01` | Partial |
 | Crash Nitro Kart (USA) | `GCNE7D` | Yes |
+| Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
 | Digimon Rumble Arena 2 | `GD6EB2` | Yes | Widescreen pop-in fix doesn't work |
 | Digimon World 4 | `GDJEB2` | Partial | Character models don't fit in the menu when in 48:9. |
 | Disney-Pixar The Incredibles | `GICE78` | Yes |
@@ -277,7 +278,6 @@ You can play these; the notes say what is still wrong.
 |---|---|---|---|
 | Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Levels are locked to 30fps instead of 60fps. Framerate drops in level. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
-| Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. No longer reaches gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
@@ -324,7 +324,7 @@ Boots, but with serious problems.
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
-| Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Boot video shows on middle and right monitor in 48:9. Main menu is only showing some text. Game crashed when loading gameplay. |
+| Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Game crashed when loading gameplay. |
 | FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the language. |
 | Fight Night Round 2 | `GEYE69` | No | Glitchy graphics on boot logos. Graphics missing in the main menu. When selecting "Fight Now" the game showed a black screen and shot up to 120fps before crashing. |
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
