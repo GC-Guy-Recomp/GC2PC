@@ -230,6 +230,8 @@ No known problems in the developer's tests. (May have widescreen pop-ins)
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
 | Animal Crossing | `GAFE01` | Partial | Widescreen pop-in fix doesn't work |
+| Backyard Sports - Baseball 2007 | `GA7E70` | Partial | Character image isn't displayed in ui that shows character info when in gameplay. |
+| Beach Spikers - Virtua Beach Volleyball | `GBSE8P` | Yes | Some shadow pop-ins. Widescreen pop-in fix not working |
 | Billy Hatcher and the Giant Egg | `GEZE8P` | Partial | Widescreen pop-in fix doesn't work |
 | Burnout | `GBOE51` | Yes |
 | Burnout 2 - Point of Impact | `GB4E51` | Yes |
@@ -272,7 +274,6 @@ You can play these; the notes say what is still wrong.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
-| Backyard Sports - Baseball 2007 | `GA7E70` | Partial | Character image isn't displayed in ui that shows character info when in gameplay. |
 | Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Levels are locked to 30fps instead of 60fps. Framerate drops in level. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
 | Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
@@ -323,7 +324,6 @@ Boots, but with serious problems.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
-| Beach Spikers - Virtua Beach Volleyball | `GBSE8P` | Yes | Many graphical errors on main menu. In gameplay, the camera is stuck andI can't see anything happening. |
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
 | Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Boot video shows on middle and right monitor in 48:9. Main menu is only showing some text. Game crashed when loading gameplay. |
 | FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the language. |
