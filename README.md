@@ -245,6 +245,7 @@ No known problems in the developer's tests. (May have widescreen pop-ins)
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes |
 | Mario Kart - Double Dash!! | `GM4E01` | Partial | Widescreen pop-in fix not working |
+| Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
 | Mario Party 4 (USA) (v1.01) | `GMPE01` | Partial | Widescreen pop-in fix not working |
 | Naruto Clash of Ninja 2 | `GNUEDA` | Yes | Zooms passed the first screen during boot. |
 | NFL Blitz Pro (USA) | `GFVE5D` | Partial | Widescreen pop-in fix doesn't work |
@@ -256,6 +257,7 @@ No known problems in the developer's tests. (May have widescreen pop-ins)
 | Spyro - Enter the Dragonfly | `GS8E7D` | Yes |
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
+| Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
 | Viewtiful Joe | `GVJE08` | Yes |
 | WarioWare, Inc. - Mega Party Game$! | `GZWE01` | Partial |
 | Worms 3D | `GWMP8P` | Yes |
@@ -282,7 +284,6 @@ You can play these; the notes say what is still wrong.
 | Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
-| Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
 | Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
@@ -313,7 +314,6 @@ You can play these; the notes say what is still wrong.
 | Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
 | The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
 | Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
-| Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
 | Wario World (USA) | `GWWE01` | Yes | In gameplay, the shadow is located too far away. |
 
 ### Partly working (17)
