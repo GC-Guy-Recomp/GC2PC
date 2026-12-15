@@ -272,6 +272,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
 | Rampage - Total Destruction | `GXNE5D` | Yes |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. Game is stretched in 48:9 |
+| Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | Yes | Framerate is a bit lower than it should be. |
 | Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | 
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Sonic Riders | `GXEE8P` | Yes |
@@ -339,7 +340,7 @@ Boots, but with serious problems.
 | Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | No | Freezes shortly after booting. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
-| Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | No | No graphics, just a black screen |
+
 
 
 ## Still in progress
