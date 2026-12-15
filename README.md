@@ -285,7 +285,7 @@ You can play these; the notes say what is still wrong.
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Takes much longer to finish booting. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
-| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | Audio stutters in OoT and MM |
+| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
