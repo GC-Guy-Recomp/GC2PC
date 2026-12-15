@@ -261,12 +261,15 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Naruto Clash of Ninja 2 | `GNUEDA` | Yes | Zooms passed the first screen during boot. |
 | NFL Blitz Pro (USA) | `GFVE5D` | Partial | Widescreen pop-in fix doesn't work |
 | NFL Blitz 2003 (USA) | `GO3E5D` | Yes | Huge audio stutters in the main menu. |
+| Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using |
 | Pac-Man World Rally (USA) | `G89EAF` | Yes |
 | Paper Mario - The Thousand-Year Door | `G8ME01` | Partial | With widescreen pop-in fix, the ui is slightly off when in a battle. |
 | Pikmin | `GPIE01` | Yes | Zooms passed the nintendo logo at boot. |
 | Pikmin 2 | `GPVE01` | Yes |
 | Pokemon Colosseum | `GC6E01` | Yes | Some pokemon models like Sharpedo are weirdly textured. |
+| Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
 | Rampage - Total Destruction | `GXNE5D` | Yes |
+| Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. Game is stretched in 48:9 |
 | Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | 
 | Sonic Riders | `GXEE8P` | Yes |
 | Soulcalibur II | `GRSEAF` | Yes |
@@ -306,10 +309,7 @@ You can boot these, but they may crash at some point or be unplayable.
 | Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
 | Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
-| Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using 48:9. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
-| Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
-| Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. Game is stretched in 48:9. |
 | Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
