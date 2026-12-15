@@ -266,7 +266,6 @@ You can play these; the notes say what is still wrong.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
-
 | Backyard Sports - Baseball 2007 | `GA7E70` | Partial | Character image isn't displayed in ui that shows character info when in gameplay. |
 | Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Levels are locked to 30fps instead of 60fps. Framerate drops in level. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
