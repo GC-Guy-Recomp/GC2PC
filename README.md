@@ -272,6 +272,8 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | SSX 3 | `GXBE69` | Yes | Graphical issues on boot videos. |
 | SSX Tricky | `GSTE69` | Partial | No graphics during boot sequence videos, but the audio continues. Shadows are too big when in 48:9 |
 | Star Fox Assault | `GF7E01` | Yes | Character images are missing in the text boxes while in game. |
+| Super Mario Strikers | `G4QE01` | Partial | Loading screen shows 2 loading bars. Stadium video when starting a match is mostly a blue color with widescreen popin fix enabled. |
+| Super Mario Sunshine | `GMSE01` | Yes | Reflections on the water aren't quite right. Widescreen pop-in fix stops working as well after picking up FLUDD - Other characters will pop-in after getting FLUDD. |
 | Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | 
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
@@ -311,8 +313,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
-| Super Mario Strikers | `G4QE01` | Partial | Loading screen shows 2 loading bars. Stadium video when starting a match is mostly a blue color with widescreen popin fix enabled. |
-| Super Mario Sunshine | `GMSE01` | Yes | Reflections on the water aren't quite right. Widescreen pop-in fix stops working as well after picking up FLUDD - Other characters will pop-in after getting FLUDD. |
 | Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9. Widescreen pop-in fix not working. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
 | Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
