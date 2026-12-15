@@ -9,6 +9,7 @@ You bring your own games and BIOS files. **Nothing from Nintendo or from any gam
 
 Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
 
+This is a passion project of my own. I've been working with Claude for months on making a universal re-compiler. I hope you enjoy! 
 
 
 ## Contents
