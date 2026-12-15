@@ -222,6 +222,7 @@ Without them everything else works, including DLSS anti-aliasing and upscaling. 
 These results come from the developer's own testing. Your results may differ.
 The **48:9** column shows how well widescreen up to triple monitors works: **Yes**, **Partial** or **No**.
 
+
 ### Fully working
 Playable from start to finish. (May have widescreen pop-ins or other non-game breaking issues)
 
