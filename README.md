@@ -223,6 +223,8 @@ These results come from the developer's own testing. Your results may differ.
 The **48:9** column shows how well widescreen up to triple monitors works: **Yes**, **Partial** or **No**.
 
 
+
+
 ### Mostly or Fully working
 Playable from start to finish. (May have widescreen pop-ins or other non-game breaking issues)
 
@@ -309,6 +311,9 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Worms 3D | `GWMP8P` | Yes |
 | Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
+
+
+
 ### Partially working
 You can boot these, but they may be unplayable.
 
@@ -321,6 +326,7 @@ You can boot these, but they may be unplayable.
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
+
 
 
 
