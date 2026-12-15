@@ -236,6 +236,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Burnout 2 - Point of Impact | `GB4E51` | Yes |
 | Capcom vs. SNK 2 EO | `GEOE08` | Yes |
 | Chibi-Robo! Plug into Adventure! | `GGTE01` | Partial |
+| Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Framerate drops in levels. Widescreen pop-in fix not working. |
 | Crash Nitro Kart (USA) | `GCNE7D` | Yes |
 | Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
 | Digimon Rumble Arena 2 | `GD6EB2` | Yes | Widescreen pop-in fix doesn't work |
@@ -278,7 +279,6 @@ You can boot these, but they may crash at some point or be unplayable.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
-| Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Levels are locked to 30fps instead of 60fps. Framerate drops in level. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. No longer reaches gameplay. |
