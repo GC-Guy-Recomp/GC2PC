@@ -288,6 +288,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
 | Viewtiful Joe | `GVJE08` | Yes |
 | WarioWare, Inc. - Mega Party Game$! | `GZWE01` | Partial |
+| Wario World (USA) | `GWWE01` | Yes | In gameplay, the shadow is located too far away. |
 | Worms 3D | `GWMP8P` | Yes |
 | Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
@@ -318,7 +319,7 @@ You can boot these, but they may crash at some point or be unplayable.
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
 | The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
 | Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
-| Wario World (USA) | `GWWE01` | Yes | In gameplay, the shadow is located too far away. |
+
 
 ### Partly working
 Boots, but with serious problems.
