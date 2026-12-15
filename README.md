@@ -255,11 +255,14 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
+| Madagascar | `GGZE52` | Partial | A black vertical line down the middle in 48:9 |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
 | Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes | Missing or incorrect graphics. |
 | Mario Kart - Double Dash!! | `GM4E01` | Partial | Widescreen pop-in fix not working |
 | Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
 | Mario Party 4 (USA) (v1.01) | `GMPE01` | Partial | Widescreen pop-in fix not working |
+| Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
+| Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Widescreen pop-in fix not working |
 | Naruto Clash of Ninja 2 | `GNUEDA` | Yes | Zooms passed the first screen during boot. |
 | NFL Blitz Pro (USA) | `GFVE5D` | Partial | Widescreen pop-in fix doesn't work |
 | NFL Blitz 2003 (USA) | `GO3E5D` | Yes | Huge audio stutters in the main menu. |
@@ -273,6 +276,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Rampage - Total Destruction | `GXNE5D` | Yes |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. Game is stretched in 48:9 |
 | Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | Yes | Framerate is a bit lower than it should be. |
+| Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. |
 | Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | 
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Sonic Riders | `GXEE8P` | Yes |
@@ -287,6 +291,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | 
 | Swingerz Golf | `GWGE4F` | Yes | 
 | Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
+| The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly. |
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
 | Tony Hawk's Pro Skater 3 | `GT3E52` | Yes | Music stutters in gameplay. Green bar at the top of boot videos. Weird shadows in some levels. |
@@ -298,7 +303,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
 ### Partially working
-You can boot these, but they may crash at some point or be unplayable.
+You can boot these, but they may be unplayable.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
@@ -310,19 +315,13 @@ You can boot these, but they may crash at some point or be unplayable.
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
-| Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
 | Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
-| Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
-| Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
-| Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
-| Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
-| The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
 | Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
 
 
@@ -340,6 +339,8 @@ Boots, but with serious problems.
 | Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | No | Freezes shortly after booting. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
+| Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
+
 
 
 
