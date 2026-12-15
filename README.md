@@ -243,7 +243,9 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Disney-Pixar The Incredibles | `GICE78` | Yes |
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
+| Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues.
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
+| Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
@@ -282,7 +284,6 @@ You can play these; the notes say what is still wrong.
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. No longer reaches gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
-| Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Takes much longer to finish booting. Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
 | Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
@@ -340,7 +341,6 @@ Boots, but with serious problems.
 
 ## Still in progress
 - **Game fixes:** the games marked "partly working" above are worked on test round by test round.
-- **Game Boy Player Start-Up Disc:** started on its own, it has no way to choose a game yet. Start Game Boy games from the GameCube Menu.
 - **Widescreen "pop-in" fix:** this optional fix shows objects at the far edges of a 48:9 view. It doesn't work in every game yet.
 - **Pokémon XD and Colosseum:** a fix for lines across the screen and stretched models during battles is being tested.
 - **European and Japanese versions:** not supported yet. Only USA games work.
