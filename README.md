@@ -276,6 +276,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Star Fox Assault | `GF7E01` | Yes | Character images are missing in the text boxes while in game. |
 | Super Mario Strikers | `G4QE01` | Partial | Loading screen shows 2 loading bars. Stadium video when starting a match is mostly a blue color with widescreen popin fix enabled. |
 | Super Mario Sunshine | `GMSE01` | Yes | Reflections on the water aren't quite right. Widescreen pop-in fix stops working as well after picking up FLUDD - Other characters will pop-in after getting FLUDD. |
+| Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9 Widescreen pop-in fix not working. |
 | Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | 
 | Swingerz Golf | `GWGE4F` | Yes | 
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
@@ -313,7 +314,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
-| Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9. Widescreen pop-in fix not working. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
 | Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
 | The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
