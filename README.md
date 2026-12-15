@@ -251,6 +251,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
 | Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 
 4:3 area and arrows over machines aren't staying over the machines. |
+| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
@@ -271,6 +272,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Rampage - Total Destruction | `GXNE5D` | Yes |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. Game is stretched in 48:9 |
 | Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | 
+| Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Sonic Riders | `GXEE8P` | Yes |
 | Soulcalibur II | `GRSEAF` | Yes |
 | Spyro - Enter the Dragonfly | `GS8E7D` | Yes |
@@ -301,7 +303,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
@@ -313,7 +314,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
 | Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
-| Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
