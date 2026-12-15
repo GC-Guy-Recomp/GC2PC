@@ -282,6 +282,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9 Widescreen pop-in fix not working. |
 | Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | 
 | Swingerz Golf | `GWGE4F` | Yes | 
+| Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
 | Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
@@ -315,7 +316,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
-| Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
 | The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
 | Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
 | Wario World (USA) | `GWWE01` | Yes | In gameplay, the shadow is located too far away. |
