@@ -248,6 +248,8 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues.
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
+| Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 
+4:3 area and arrows over machines aren't staying over the machines. |
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
@@ -286,7 +288,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
 | Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
