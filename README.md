@@ -350,7 +350,8 @@ Boots, but with serious problems.
 - **Wii games:** not supported yet. GameCube comes first.
 - **Netplay:** planned.
 - **Neural rendering (DLSS 5) on older cards:** depends on files outside gc2pc. See the DLSS section.
-- **Cartridge art for Gameboy games within the Gamecube launcher.
+- **Cartridge Art:** Gameboy games within the Gamecube launcher will look like the actual cartridges.
+- **Manuals:** Opening the box of a game within the Gamecube launcher will include the game manual.
 
 ## Reporting a problem
 Open an [issue](../../issues) and include:
