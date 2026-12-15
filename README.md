@@ -273,8 +273,8 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Worms 3D | `GWMP8P` | Yes |
 | Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
-### Playable, with known issues
-You can play these; the notes say what is still wrong.
+### Partially working
+You can boot these, but they may crash at some point or be unplayable.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
