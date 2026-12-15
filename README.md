@@ -358,6 +358,7 @@ Boots, but with serious problems.
 - **Neural rendering (DLSS 5) on older cards:** depends on files outside gc2pc. See the DLSS section.
 - **Cartridge Art:** Gameboy games within the Gamecube launcher will look like the actual cartridges.
 - **Manuals:** Opening the box of a game within the Gamecube launcher will include the game manual.
+- **Controllers:** Steam Controller may have binding issues. 
 
 ## Reporting a problem
 Open an [issue](../../issues) and include:
