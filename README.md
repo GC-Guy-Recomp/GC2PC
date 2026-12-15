@@ -255,6 +255,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
+| Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
 | Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes | Missing or incorrect graphics. |
 | Mario Kart - Double Dash!! | `GM4E01` | Partial | Widescreen pop-in fix not working |
 | Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
@@ -305,7 +306,6 @@ You can boot these, but they may crash at some point or be unplayable.
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
-| Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
 | Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
 | Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
