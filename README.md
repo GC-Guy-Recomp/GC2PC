@@ -255,6 +255,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 4:3 area and arrows over machines aren't staying over the machines. |
 | Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. Screen is stuck in 4:3 aspect ratio despite setting it to 48:9 in OoT and MM. |
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
+| Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
 | Madagascar | `GGZE52` | Partial | A black vertical line down the middle in 48:9 |
@@ -270,6 +271,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | NFL Blitz Pro (USA) | `GFVE5D` | Partial | Widescreen pop-in fix doesn't work |
 | NFL Blitz 2003 (USA) | `GO3E5D` | Yes | Huge audio stutters in the main menu. |
 | Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using |
+| Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | Yes |
 | Pac-Man World Rally (USA) | `G89EAF` | Yes |
 | Paper Mario - The Thousand-Year Door | `G8ME01` | Partial | With widescreen pop-in fix, the ui is slightly off when in a battle. |
 | Pikmin | `GPIE01` | Yes | Zooms passed the nintendo logo at boot. |
@@ -314,8 +316,7 @@ You can boot these, but they may be unplayable.
 | F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
 | Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
-| Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
-| Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
+| Mario Power Tennis (v1.01) | `GOME01` | Partial | All boot graphics are black. Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
 | Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
@@ -336,7 +337,6 @@ Boots, but with serious problems.
 | NBA Street V3 | `G3VE69` | Partial | Graphical glitches throughout the game. Audio stutters throughout the game. Crashed at the start of gameplay. |
 | NCAA College Basketball 2K3 | `GNKE8P` | Partial | Crashes just before the main menu. |
 | Need for Speed - Hot Pursuit 2 | `GH2E69` | Partial | Graphical errors on boot videos and main menu. Crashed when it finished loading gameplay. |
-| Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | No | Freezes shortly after booting. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
