@@ -321,7 +321,7 @@ You can boot these, but they may crash at some point or be unplayable.
 | Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
 
 
-### Partly working
+### Not working
 Boots, but with serious problems.
 
 | Game | ID | 48:9 | Known issues |
