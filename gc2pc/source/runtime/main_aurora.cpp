@@ -26,6 +26,7 @@ void hle_init_lowmem(Ctx*);
 void dvdfs_set_root(const char*);
 void rt_run(Ctx* c, u32 entry);   /* T99z17 (rt.c) */
 }
+#include "achievements.h"   /* T99z98 gc2pc_retroach */
 #include <aurora/main.h>        /* maps main -> aurora_main (Aurora provides the real entry point) */
 #include "platform_aurora.h"
 #include <cstdio>
@@ -299,6 +300,7 @@ int main(int argc, char** argv) {
     }
     gc2pc_dlss_start(&cfg.dlss);   /* T99z49 gc2pc_dlss: ReShade + DLSS 5 when dlss=1 (before the renderer starts; win_restart.cpp) */
     if (!platform_init(&cfg, argc, argv)) return 1;
+    gc2pc_ra_start(cfg.game_dir);   /* T99z98 gc2pc_retroach: RetroAchievements (Casual), when signed in with the gc2pc launcher */
     static Ctx ctx;
     g_main_ctx = &ctx;
     hle_init_lowmem(&ctx);

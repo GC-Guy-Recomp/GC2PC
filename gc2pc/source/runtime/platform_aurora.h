@@ -16,12 +16,13 @@ typedef struct {
     int pause_on_focus_lost, background_input;
     char texture_pack[260]; int texture_pack_on;
     int btn[4]; /* physical source (0 south,1 west,2 east,3 north) for game A,B,X,Y */
-    int rumble; int fullscreen_now; int show_fps; int ws_fix; int ws_scan; int ws_cull; int kb_latch_ms; char audio_device[128]; char audio_driver[32];
+    int rumble; int trigger_feel; int trigger_rumble; int fullscreen_now; int show_fps; int ws_fix; int ws_scan; int ws_cull; int kb_latch_ms; char audio_device[128]; char audio_driver[32];
     int audio; float volume;   /* volume 0..1 */
     float render_scale;   /* 0 = native window resolution, N = N x 480p height */
     char game_dir[1024], image[1024];
     int kb[20];        /* keyboard: SDL scancode for each game input (order: see KB_* in platform_aurora.cpp) */
     int input_mode;    /* 0 = controller + keyboard, 1 = keyboard only */
+    char pad_light[16];   /* T99z97: colour light of PlayStation controllers in this game: default (controllers.ini light_default), off, or RRGGBB */
     int pad_assign[4]; /* T62: controller for each port: -2 auto (connected controllers dealt out in order), -1 none, N = controller N (0-based) */
     char card_b[1024]; /* T62: memory card in slot B: a Dolphin card image (.raw/.gcp) or a folder of .gci saves; empty = no card */
     Gc2pcDlss dlss;    /* T99z49: DLSS 5 / neural rendering (F1 > DLSS Settings), see gc2pc_dlss.h */

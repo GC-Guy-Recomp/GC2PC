@@ -40,6 +40,9 @@ GC2PC_GBA_EXPORT int gc2pc_gba_sound(Gc2pcGba* g, int16_t* out, int max_pairs);
 /* the battery save: its bytes and size; *changed = written since the last call */
 GC2PC_GBA_EXPORT const uint8_t* gc2pc_gba_save(Gc2pcGba* g, uint32_t* size, int* changed);
 GC2PC_GBA_EXPORT void gc2pc_gba_close(Gc2pcGba* g);
+/* T99z101 (optional: older libraries do not have it): after gc2pc_gba_run returned -1, what the game reached that was not
+ * converted, as text lines for learned.txt in the cartridge's folder (the next conversion adds that code); returns the length */
+GC2PC_GBA_EXPORT int gc2pc_gba_learn(Gc2pcGba* g, char* out, int cap);
 
 #ifdef __cplusplus
 }

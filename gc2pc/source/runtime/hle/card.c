@@ -5,6 +5,7 @@
 #include "hle.h"
 #include "progsw_rt.h"   /* T99z17: per-program tables and values through the current program */
 #include <time.h>
+#include <ctype.h>
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <direct.h>
@@ -37,8 +38,69 @@ static int g_cc;   /* the card the current call is about */
 #define g_pend_res (g_card[g_cc].pend_res)
 #define g_pend_polls (g_card[g_cc].pend_polls)
 char g_card_b[1024];            /* set from the .ini (platform_aurora.cpp) */
-static const char* card_b_src(void) { const char* e = getenv("GC2PC_CARD_B"); return e && *e ? e : g_card_b; }
+/* T99z99 gc2pc_cardslots (GC2PC_NO_CARDSLOTS=1: off): memory cards "in the console".  gc2pc\memorycards.ini names the card in each
+ * slot for every converted game and the GameCube Menu: slot_a= (empty: slot A is the game's own saves folder, as before) and
+ * slot_b= (a game's own card_b= still wins for that game; the GameCube Menu passes its slot B in through hle_card_insert_b).
+ * Paths are relative to the gc2pc folder or absolute.  A card made by gc2pc ("Create a memory card": gc2pc\MemoryCards\ *.raw,
+ * a Dolphin-format 2043-block card image) is written to directly by the games; any other card image keeps the old rule (a game
+ * never changes it: what the game writes to slot B stays in saves_slotB).  A card in slot A is always written to (a copy
+ * <card>.before-gc2pc is made once of a card gc2pc did not make).  A missing card file: the slot works as before. */
+static char g_card_a[1024], g_card_bg[1024]; static int g_slots_read;
+static int cs_on(void) { static int v = -1; if (v < 0) v = getenv("GC2PC_NO_CARDSLOTS") == NULL; return v; }
+static void cs_root(char* out, size_t n) {   /* the gc2pc folder: here (the GameCube Menu) or two up (Ports\<game>) */
+    struct stat st;
+    if (stat("GameCube_Menu_tools.ps1", &st) == 0) snprintf(out, n, ".");
+    else if (stat("../../GameCube_Menu_tools.ps1", &st) == 0) snprintf(out, n, "../..");
+    else snprintf(out, n, ".");
+}
+static void cs_resolve(const char* v, char* out, size_t n) {
+    char root[16]; cs_root(root, sizeof root);
+    if (!v || !v[0]) { out[0] = 0; return; }
+    if (v[0] == '/' || v[0] == '\\' || (v[0] && v[1] == ':')) snprintf(out, n, "%s", v); else snprintf(out, n, "%s/%s", root, v);
+}
+void hle_card_read_slots(void) {
+    g_slots_read = 1; g_card_a[0] = g_card_bg[0] = 0;
+    const char* ea = getenv("GC2PC_CARD_A"); if (ea && *ea) snprintf(g_card_a, sizeof g_card_a, "%s", ea);
+    if (!cs_on()) return;
+    char root[16], p[64]; cs_root(root, sizeof root); snprintf(p, sizeof p, "%s/memorycards.ini", root);
+    FILE* f = fopen(p, "rb"); if (!f) return;
+    char line[1200];
+    while (fgets(line, sizeof line, f)) {
+        size_t l = strlen(line); while (l && (line[l - 1] == '\n' || line[l - 1] == '\r' || line[l - 1] == ' ')) line[--l] = 0;
+        if (!strncmp(line, "slot_a=", 7) && !g_card_a[0]) cs_resolve(line + 7, g_card_a, sizeof g_card_a);
+        else if (!strncmp(line, "slot_b=", 7)) cs_resolve(line + 7, g_card_bg, sizeof g_card_bg);
+    }
+    fclose(f);
+    if (g_card_a[0]) fprintf(stderr, "[card] T99z99 gc2pc_cardslots: slot A: %s\n", g_card_a);
+    if (g_card_bg[0]) fprintf(stderr, "[card] T99z99 gc2pc_cardslots: slot B (every game): %s\n", g_card_bg);
+}
+static int cm_on(void);
+static const char* card_a_src(void) { if (!g_slots_read) hle_card_read_slots(); return g_card_a; }
+static const char* card_b_src(void) {
+    const char* e = getenv("GC2PC_CARD_B"); if (e && *e) return e;
+    if (g_card_b[0] || cm_on()) return g_card_b;   /* the game's own slot B card; the GameCube Menu's slot B (hle_card_insert_b) */
+    if (!g_slots_read) hle_card_read_slots();
+    return g_card_bg;
+}
 static int slot_b(void) { return card_b_src()[0] != 0; }
+static int is_file(const char* p) { struct stat st; return p && p[0] && stat(p, &st) == 0 && !(st.st_mode & S_IFDIR); }
+/* a card gc2pc made (a "MemoryCards" folder): the games write to it */
+static int made_card(const char* p) {
+    const char* k = "memorycards"; for (const char* q = p; q && *q; q++) { size_t i = 0; while (k[i] && q[i] && tolower((unsigned char)q[i]) == k[i]) i++;
+        if (!k[i] && (q == p || q[-1] == '/' || q[-1] == '\\') && (q[i] == '/' || q[i] == '\\')) return 1; }
+    return 0;
+}
+static int slot_a_img(void) {
+    const char* a = card_a_src(); if (!a[0]) return 0;
+    if (is_file(a)) return 1;
+    static int said; if (!said++) fprintf(stderr, "[card] T99z99: the card in slot A (%s) is missing: slot A is the game's saves folder\n", a);
+    return 0;
+}
+static const char* img_path(int cc) { return cc ? card_b_src() : card_a_src(); }
+/* the card in slot cc is an image that this program writes to */
+static int img_rw(int cc) { if (cc == 0) return slot_a_img(); return slot_b() && is_file(card_b_src()) && (cm_on() || made_card(card_b_src())); }
+static u32 g_foreign_blk[2], g_foreign_files[2];   /* other games' saves on a card image a game writes to (kept as they are) */
+static void img_write(void);
 /* select the card for a channel; 0 when there is no card in that slot */
 static int sel(s32 chan) { if (chan == 0) { g_cc = 0; return 1; } if (chan == 1 && slot_b()) { g_cc = 1; return 1; } return 0; }
 static struct { u32 base, stride, flag, r13; int ok; } g_cm;   /* __CARDBlock, its size, the library's "initialised" word */
@@ -46,8 +108,9 @@ static void cm_attach(u32 chan, u32 work, u32 r13);   /* T99z58 (end of this fil
 static void apply_dirent(int i, const u8* e); static void cm_home_for(const u8* hdr, const char* name, char* out, size_t n); void cm_new_home(CFile* f);
 static u32 g_img_blocks[2];   /* T99z58: the launcher's card screen: a card image's own size in blocks (0 = the 2043-block card) */
 static int cm_on(void);
-static u32 user_blocks(void) { return (cm_on() && g_img_blocks[g_cc]) ? g_img_blocks[g_cc] - 5 : CARD_BLOCKS; }
-static u32 card_mbit(void) { return (cm_on() && g_img_blocks[g_cc]) ? g_img_blocks[g_cc] / 16 : CARD_MBIT; }
+static int img_size_on(void) { return (cm_on() || img_rw(g_cc)) && g_img_blocks[g_cc] > 5; }   /* T99z99: a card image's own size */
+static u32 user_blocks(void) { return img_size_on() ? g_img_blocks[g_cc] - 5 - (cm_on() ? 0 : g_foreign_blk[g_cc]) : CARD_BLOCKS; }
+static u32 card_mbit(void) { return img_size_on() ? g_img_blocks[g_cc] / 16 : CARD_MBIT; }
 static void pw_flush(void);
 void hle_card_flush(void);
 static int g_fast = 0;
@@ -74,7 +137,7 @@ static int cm_on(void);
 static void cm_changed(void);
 static void file_path(const CFile* f, char* out, size_t n) { if (f->home[0]) snprintf(out, n, "%s", f->home); else hostpath(f->name, out, n); }
 static void persist(CFile* f) {
-    if (cm_on() && g_cc == 1 && !f->home[0]) { cm_changed(); return; }   /* slot B is a card image: written whole (cm_changed) */
+    if (img_rw(g_cc) && !f->home[0]) { if (cm_on()) cm_changed(); else img_write(); return; }   /* a card image: written whole (T99z99: slot A and gc2pc's cards too) */
     if (!f->home[0]) MKDIR(cdir());
     char path[700]; file_path(f, path, sizeof path);
     FILE* fp = fopen(path, "wb"); if (!fp) { fprintf(stderr, "card: cannot write %s\n", path); return; }
@@ -86,6 +149,7 @@ static u8 g_cm_id[2][6]; static int g_cm_have_id[2];   /* T99z58: the game a car
 static CFile* find(const char* name) {
     if (cm_on() && g_cm_have_id[g_cc]) { for (int i = 0; i < MAXFILES; i++) if (g_f[i].used && !strncmp(g_f[i].name, name, 32) && !memcmp(g_f[i].hdr, g_cm_id[g_cc], 6)) return &g_f[i]; }
     for (int i = 0; i < MAXFILES; i++) if (g_f[i].used && !strncmp(g_f[i].name, name, 32)) return &g_f[i];
+    if (img_rw(g_cc)) return NULL;   /* T99z99: a card image holds all its files (loaded at mount) */
     char path[700]; hostpath(name, path, sizeof path);
     FILE* fp = fopen(path, "rb"); if (!fp) return NULL;
     CFile* slot = NULL; for (int i = 0; i < MAXFILES; i++) if (!g_f[i].used) { slot = &g_f[i]; break; }
@@ -124,9 +188,9 @@ static s32 cres(s32 r) { g_result = r; g_pend_polls = 0; return r; }
  * good CARDGetStatus and called its first save "damaged".  A request still in flight keeps its BUSY. */
 static s32 cok(void) { if (g_result != R_BUSY) { g_result = R_READY; g_pend_polls = 0; } return R_READY; }
 int g_card_hle = 0;   /* the game's card library is the host one (runtime/hle/card.c) */
-HLE(CARDInit) { g_card_hle = 1; CTRACE("CARDInit(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr);}
-static int g_b_gap;   /* T99z58: polls for which slot B reads empty after the launcher swapped its card (the program sees it taken out) */
-HLE(CARDProbe) { CTRACE("CARDProbe(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr); if (ARG(0) == 1 && g_b_gap > 0) { g_b_gap--; RET(0); return; } RET(ARG(0) == 0 || (ARG(0) == 1 && slot_b())); }
+HLE(CARDInit) { g_card_hle = 1; if (!g_slots_read) hle_card_read_slots();   /* T99z99: which cards are in the slots (logged) */ CTRACE("CARDInit(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr);}
+static int g_b_gap, g_a_gap;   /* T99z58: polls for which slot B (T99z99: or A) reads empty after the launcher swapped its card (the program sees it taken out) */
+HLE(CARDProbe) { CTRACE("CARDProbe(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr); if (ARG(0) == 1 && g_b_gap > 0) { g_b_gap--; RET(0); return; } if (ARG(0) == 0 && g_a_gap > 0) { g_a_gap--; RET(0); return; } RET(ARG(0) == 0 || (ARG(0) == 1 && slot_b())); }
 HLE(CARDProbeEx) { CTRACE("CARDProbeEx(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr);   /* s32 CARDProbeEx(chan, s32* memSize, s32* sectorSize) */
     if (!sel(SARG(0))) { RET(R_NOCARD); return; }
     if (ARG(1)) ST32(ARG(1), CARD_MBIT); if (ARG(2)) ST32(ARG(2), SECTOR); RET(R_READY);
@@ -137,9 +201,11 @@ HLE(CARDGetResultCode) { hle_spin_poll(c); pw_flush();   /* gc2pc_spinpoll */ s3
 /* every .gci in the saves folder that belongs to this game (same game code + maker) is on the card */
 static void load_slot_b(void);
 static void cm_load_a(void);
+static void load_slot_a_img(void);
 static void load_all(void) {
     if (g_cc == 1) { load_slot_b(); return; }
     if (cm_on()) { cm_load_a(); return; }
+    if (slot_a_img()) { load_slot_a_img(); return; }   /* T99z99 */
     char names[MAXFILES][64]; int n = 0;
 #ifdef _WIN32
     char pat[600]; snprintf(pat, sizeof pat, "%s/*.gci", g_save_dir); struct _finddata_t fd; intptr_t h = _findfirst(pat, &fd);
@@ -175,6 +241,11 @@ HLE(CARDCheckAsync) { CTRACE("CARDCheckAsync(%x, %x, %x) lr=%08x", ARG(0), ARG(1
  * CARDFormatAsync in game code once wiped a save folder).  Slot B (a Dolphin card) is never formatted: its files are only dropped from this session. */
 HLE(CARDFormatAsync) { CTRACE("CARDFormatAsync(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr);
     if (!sel(SARG(0))) { RET((u32)R_NOCARD); return; }
+    if (img_rw(g_cc) && !cm_on()) {   /* T99z99: a card image: this game's saves go (other games' saves on it stay) */
+        fprintf(stderr, "[card] the game formatted the memory card in slot %c: its own saves on the card were removed\n", g_cc ? 'B' : 'A');
+        for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); }
+        img_write(); complete(ARG(1), R_READY); RET(R_READY); return;
+    }
     fprintf(stderr, "[card] the game formatted the memory card: saves kept as *.gci.formatted-*\n");
     for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { char p[700], q[760]; file_path(&g_f[i], p, sizeof p); snprintf(q, sizeof q, "%s.formatted-%ld", p, (long)time(NULL)); rename(p, q); free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); }
     complete(ARG(1), R_READY); RET(R_READY);
@@ -182,7 +253,7 @@ HLE(CARDFormatAsync) { CTRACE("CARDFormatAsync(%x, %x, %x) lr=%08x", ARG(0), ARG
 HLE(CARDFreeBlocks) { CTRACE("CARDFreeBlocks(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr);   /* chan, u32* byteNotUsed, u32* filesNotUsed */
     if (!sel(SARG(0))) { RET((u32)R_NOCARD); return; }
     int used = 0, nf = 0; for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { used += g_f[i].len / SECTOR; nf++; }
-    if (ARG(1)) ST32(ARG(1), (user_blocks() - used) * SECTOR); if (ARG(2)) ST32(ARG(2), 127 - nf);
+    if (ARG(1)) ST32(ARG(1), (user_blocks() - used) * SECTOR); if (ARG(2)) ST32(ARG(2), 127 - nf - (img_size_on() && !cm_on() ? (int)g_foreign_files[g_cc] : 0));
     RET(cok());
 }
 HLE(CARDGetSerialNo) { CTRACE("CARDGetSerialNo(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr); if (!sel(SARG(0))) { RET((u32)R_NOCARD); return; } if (ARG(1)) { ST32(ARG(1), 0x00c0ffee); ST32(ARG(1) + 4, 0x13370001); } RET(cok()); }
@@ -224,6 +295,7 @@ HLE(CARDCreateAsync) { CTRACE("CARDCreateAsync(%x, %x, %x) lr=%08x", ARG(0), ARG
     int used = 0; for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) used += g_f[i].len / SECTOR;
     if (size % SECTOR || size == 0 || (int)(size / SECTOR) > (int)user_blocks() - used) { RET((u32)cres(R_INSSPACE)); return; }
     CFile* f = NULL; for (int i = 0; i < MAXFILES; i++) if (!g_f[i].used) { f = &g_f[i]; break; }
+    if (f && img_size_on() && !cm_on()) { int nf = 0; for (int i = 0; i < MAXFILES; i++) nf += g_f[i].used; if (nf + (int)g_foreign_files[g_cc] >= MAXFILES) f = NULL; }   /* T99z99 */
     if (!f) { RET((u32)cres(R_INSSPACE)); return; }
     memset(f, 0, sizeof *f); f->used = 1; snprintf(f->name, sizeof f->name, "%s", nm); f->len = size; f->data = (u8*)calloc(1, size);
     memset(f->hdr, 0xff, sizeof f->hdr);
@@ -244,7 +316,7 @@ HLE(CARDDelete) { pw_flush(); CTRACE("CARDDelete(%x, %x, %x) lr=%08x", ARG(0), A
      * screen erases with it); a file number is small, a name is an address.  GC2PC_NO_FASTDELETE=1: names only, as before. */
     static int fdoff = -1; if (fdoff < 0) fdoff = getenv("GC2PC_NO_FASTDELETE") != NULL;
     CFile* f = (!fdoff && ARG(1) < MAXFILES) ? (g_f[ARG(1)].used ? &g_f[ARG(1)] : NULL) : find(gstr(ARG(1))); if (!f) { RET((u32)cres(R_NOFILE)); return; }
-    char p[700]; file_path(f, p, sizeof p); if (!(cm_on() && g_cc == 1 && !f->home[0])) remove(p); free(f->data); memset(f, 0, sizeof *f); if (cm_on()) cm_changed(); RET(cok());
+    char p[700]; file_path(f, p, sizeof p); if (!(img_rw(g_cc) && !f->home[0])) remove(p); free(f->data); memset(f, 0, sizeof *f); if (cm_on()) cm_changed(); else if (img_rw(g_cc)) img_write(); RET(cok());
 }
 /* An asynchronous write takes the data when the transfer actually happens, not when it is requested: on the console the
  * DMA runs later, and games finish the buffer after starting the write (Dragon Ball Z Budokai 2 stores its checksum then;
@@ -337,7 +409,7 @@ HLE(CARDFastOpen) { pw_flush(); CTRACE("CARDFastOpen(%x, %x, %x) lr=%08x", ARG(0
 HLE(CARDGetAttributes) { CTRACE("CARDGetAttributes(%x, %x, %x) lr=%08x", ARG(0), ARG(1), ARG(2), c->lr); if (!sel(SARG(0))) { RET((u32)R_NOCARD); return; } int n = SARG(1); if (n < 0 || n >= MAXFILES || !g_f[n].used) { RET((u32)cres(R_NOFILE)); return; } ST8(ARG(2), g_f[n].hdr[0x34]); RET(cok()); }
 static s32 do_rename(const char* from, const char* to) {
     CFile* f = find(from); if (!f) return R_NOFILE; if (strlen(to) > 32) return R_NAMETOOLONG; if (find(to)) return R_EXIST;
-    char p[700]; hostpath(f->name, p, sizeof p); remove(p);
+    char p[700]; hostpath(f->name, p, sizeof p); if (!img_rw(g_cc)) remove(p);
     snprintf(f->name, sizeof f->name, "%s", to); memset(f->hdr + 8, 0, 32); memcpy(f->hdr + 8, to, strlen(to)); persist(f); return R_READY;
 }
 /* CARDSetAttributes(Async)(chan, fileNo, u8 attr[, cb]): the directory entry's permission byte (0x34). */
@@ -378,8 +450,8 @@ HLE(__CARDSync) { pw_flush(); if (!sel(SARG(0))) { RET((u32)R_NOCARD); return; }
 HLE(CARDFastDeleteAsync) { int n = SARG(1); u32 cb = ARG(2);   /* chan, fileNo, cb */
     if (!sel(SARG(0))) { RET((u32)R_NOCARD); return; }
     if (n < 0 || n >= MAXFILES || !g_f[n].used) { RET((u32)cres(R_NOFILE)); return; }
-    char p[700]; file_path(&g_f[n], p, sizeof p); if (!(cm_on() && g_cc == 1 && !g_f[n].home[0])) remove(p); free(g_f[n].data); memset(&g_f[n], 0, sizeof g_f[n]);
-    if (cm_on()) cm_changed();
+    char p[700]; file_path(&g_f[n], p, sizeof p); if (!(img_rw(g_cc) && !g_f[n].home[0])) remove(p); free(g_f[n].data); memset(&g_f[n], 0, sizeof g_f[n]);
+    if (cm_on()) cm_changed(); else if (img_rw(g_cc)) img_write();
     complete(cb, R_READY); RET(R_READY);
 }
 /* a synchronous call is finished when it returns: pending write done, result final */
@@ -425,9 +497,10 @@ static unsigned be16c(const u8* p) { return (unsigned)(p[0] << 8) | p[1]; }
  * 4, then from 0x0a one u16 per block starting with block 5: the next block of the file, 0xffff at its end).  The copy
  * with the higher counter is current, as in the SDK. */
 static int load_card_image(const char* path) {
-    FILE* fp = fopen(path, "rb"); if (!fp) { fprintf(stderr, "[card] slot B: cannot open %s\n", path); return 0; }
+    const char slot = g_cc ? 'B' : 'A'; g_foreign_blk[g_cc] = g_foreign_files[g_cc] = 0;
+    FILE* fp = fopen(path, "rb"); if (!fp) { fprintf(stderr, "[card] slot %c: cannot open %s\n", slot, path); return 0; }
     fseek(fp, 0, SEEK_END); long sz = ftell(fp); fseek(fp, 0, SEEK_SET);
-    if (sz < 5 * SECTOR || sz % SECTOR) { fclose(fp); fprintf(stderr, "[card] slot B: %s is not a memory card image\n", path); return 0; }
+    if (sz < 5 * SECTOR || sz % SECTOR) { fclose(fp); fprintf(stderr, "[card] slot %c: %s is not a memory card image\n", slot, path); return 0; }
     u8* img = (u8*)malloc((size_t)sz); int ok = img && fread(img, 1, (size_t)sz, fp) == (size_t)sz; fclose(fp);
     if (!ok) { free(img); return 0; }
     u32 nblk = (u32)(sz / SECTOR); g_img_blocks[g_cc] = nblk;
@@ -440,6 +513,7 @@ static int load_card_image(const char* path) {
         all++;
         u32 first = be16c(d + 0x36), cnt = be16c(d + 0x38);
         if (first < 5 || first >= nblk || cnt == 0 || cnt > nblk) continue;
+        if (!cm_on() && (memcmp(d, card_gameid(), 4) || memcmp(d + 4, card_gameid() + 4, 2))) { g_foreign_blk[g_cc] += cnt; g_foreign_files[g_cc]++; continue; }   /* T99z99: another game's save */
         u8* data = (u8*)malloc((size_t)cnt * SECTOR); if (!data) continue;
         u32 b = first, k = 0;
         for (; k < cnt && b >= 5 && b < nblk; k++) { memcpy(data + (size_t)k * SECTOR, img + (size_t)b * SECTOR, SECTOR); b = be16c(bat + 0x0a + 2 * (b - 5)); }
@@ -447,7 +521,7 @@ static int load_card_image(const char* path) {
         free(data);
     }
     free(img);
-    fprintf(stderr, "[card] slot B: card image %s holds %d file(s), %d loaded\n", path, all, n);
+    fprintf(stderr, "[card] slot %c: card image %s (%u blocks) holds %d file(s), %d loaded\n", slot, path, nblk - 5, all, n);
     return 1;
 }
 static void load_slot_b(void) {   /* g_cc == 1 */
@@ -455,11 +529,15 @@ static void load_slot_b(void) {   /* g_cc == 1 */
     const char* src = card_b_src(); struct stat st;
     if (stat(src, &st) == 0 && (st.st_mode & S_IFDIR)) fprintf(stderr, "[card] slot B: folder %s, %d save(s) for this game\n", src, load_gci_dir(src));
     else load_card_image(src);
-    if (cm_on()) return;   /* the launcher writes to the inserted card itself */
+    if (cm_on() || img_rw(1)) return;   /* the launcher writes to the inserted card itself (T99z99: a game too, to a card gc2pc made) */
     int w = load_gci_dir("saves_slotB");   /* what the game wrote to slot B before (the card itself is never changed) */
     if (w) fprintf(stderr, "[card] slot B: %d save(s) from saves_slotB\n", w);
 }
 
+static void load_slot_a_img(void) {   /* T99z99: the card in slot A (g_cc == 0) */
+    for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); }
+    g_img_blocks[0] = 0; load_card_image(card_a_src());
+}
 /* ------------------------------------------------------------ T99z58 gc2pc_cardmenu (the GameCube menu launcher only) */
 /* The launcher's Memory Card screen is the boot ROM's own card screen.  Slot A is the memory card "in the console": every
  * converted game's saves (Ports\<game>\saves\*.gci, each file stays where it is).  Slot B is the card the player inserts
@@ -563,6 +641,7 @@ static int cm_siblings(char (*out)[300], int max) {
 }
 /* slot A: the saves of every converted game (the folders next to the launcher's), at most 127 files and 2043 blocks */
 static void cm_load_a(void) {
+    if (slot_a_img()) { load_slot_a_img(); return; }   /* T99z99: a card in slot A instead of the games' saves */
     for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); }
     static char dirs[512][300]; const int nd = cm_siblings(dirs, 512);
     for (int i = 0; i < nd; i++) { char t[300]; snprintf(t, sizeof t, "%s", dirs[i]); snprintf(dirs[i], 300, "%s/%s/saves", cm_gdir(), t); }
@@ -585,24 +664,71 @@ static void cm_home_for(const u8* hdr, const char* name, char* out, size_t n) {
     if (!found[0]) snprintf(found, sizeof found, "%s", g_save_dir);
     MKDIR(found); snprintf(out, n, "%s/%s-%s.gci", found, id, safe);
 }
-/* a Dolphin card image in slot B: written back whole from the files */
-static void cm_write_image(void) {
-    const char* src = card_b_src(); struct stat st; if (!src[0] || stat(src, &st) != 0 || (st.st_mode & S_IFDIR)) return;
+/* T99z99: a card image written back whole from the files (before: slot B on the GameCube Menu's card screen only).  The current
+ * directory and block map are those with the higher update counter; the new ones get that counter + 1 in both copies, with the
+ * SDK's checksums.  In a game the card's saves of other games are kept as they are (only this game's saves are loaded); the card
+ * screen holds every file.  A card gc2pc did not make gets a one-time copy <card>.before-gc2pc first.  Written to <card>.tmp, then
+ * put in place. */
+static int img_place(u8* out, u8* dir, u8* fat, u32 nblk, u32* next, int* e, const u8* hdr, const u8* src_img, const u32* chain, const u8* data) {
+    const u32 cnt = be16c(hdr + 0x38);
+    if (*e >= MAXFILES || !cnt || *next + cnt > nblk) return 0;
+    memcpy(dir + 0x40 * *e, hdr, 0x40); put16(dir + 0x40 * *e + 0x36, *next); put16(dir + 0x40 * *e + 0x38, cnt);
+    for (u32 k = 0; k < cnt; k++) {
+        put16(fat + 0x0a + 2 * (*next + k - 5), k + 1 < cnt ? *next + k + 1 : 0xffff);
+        memcpy(out + (size_t)(*next + k) * SECTOR, chain ? src_img + (size_t)chain[k] * SECTOR : data + (size_t)k * SECTOR, SECTOR);
+    }
+    *next += cnt; (*e)++; return 1;
+}
+static void img_write(void) {
+    const char* src = img_path(g_cc); if (!is_file(src)) return;
     FILE* fp = fopen(src, "rb"); if (!fp) return;
     fseek(fp, 0, SEEK_END); long sz = ftell(fp); fseek(fp, 0, SEEK_SET);
     if (sz < 5 * SECTOR || sz % SECTOR) { fclose(fp); return; }
     u8* img = (u8*)malloc((size_t)sz); const int ok = img && fread(img, 1, (size_t)sz, fp) == (size_t)sz; fclose(fp);
     if (!ok) { free(img); return; }
-    char bak[1100]; snprintf(bak, sizeof bak, "%s.before-gc2pc", src);
-    if (stat(bak, &st) != 0) { FILE* b = fopen(bak, "wb"); if (b) { fwrite(img, 1, (size_t)sz, b); fclose(b); } }
-    const u32 nblk = (u32)(sz / SECTOR); u8* dir = img + SECTOR; u8* fat = img + 3 * SECTOR;
-    cm_build(dir, fat, nblk); memcpy(img + 2 * SECTOR, dir, SECTOR); memcpy(img + 4 * SECTOR, fat, SECTOR);
-    for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { const u8* e = dir + 0x40 * i; const u32 first = be16c(e + 0x36), cnt = be16c(e + 0x38);
-        if (first >= 5 && first + cnt <= nblk) memcpy(img + (size_t)first * SECTOR, g_f[i].data, (size_t)cnt * SECTOR); }
-    fp = fopen(src, "wb"); if (fp) { fwrite(img, 1, (size_t)sz, fp); fclose(fp); fprintf(stderr, "[card] T99z58: card screen: the card in slot B (%s) was written\n", src); }
-    free(img);
+    struct stat st; char bak[1100]; snprintf(bak, sizeof bak, "%s.before-gc2pc", src);
+    if (!made_card(src) && stat(bak, &st) != 0) { FILE* b = fopen(bak, "wb"); if (b) { fwrite(img, 1, (size_t)sz, b); fclose(b); } }
+    const u32 nblk = (u32)(sz / SECTOR);
+    const u32 dc1 = be16c(img + SECTOR + 0x1ffa), dc2 = be16c(img + 2 * SECTOR + 0x1ffa), bc1 = be16c(img + 3 * SECTOR + 4), bc2 = be16c(img + 4 * SECTOR + 4);
+    const int d2 = (s16)(u16)(dc2 - dc1) > 0, b2 = (s16)(u16)(bc2 - bc1) > 0;
+    const u8* odir = d2 ? img + 2 * SECTOR : img + SECTOR;
+    const u8* obat = b2 ? img + 4 * SECTOR : img + 3 * SECTOR;
+    const u32 dcnt = ((d2 ? dc2 : dc1) + 1) & 0xffff, bcnt = ((b2 ? bc2 : bc1) + 1) & 0xffff;
+    u8* out = (u8*)malloc((size_t)sz); u32* chain = (u32*)malloc(sizeof(u32) * nblk);
+    if (!out || !chain) { free(out); free(chain); free(img); return; }
+    memcpy(out, img, (size_t)sz);
+    u8* dir = out + SECTOR; u8* fat = out + 3 * SECTOR;
+    memset(dir, 0xff, SECTOR); memset(fat, 0, SECTOR);
+    u32 next = 5; int e = 0, lost = 0;
+    if (!cm_on()) for (int k = 0; k < 127; k++) {   /* other games' saves on the card, as they were */
+        const u8* d = odir + 0x40 * k; if (be32(d) == 0xffffffffu) continue;
+        if (!memcmp(d, card_gameid(), 4) && !memcmp(d + 4, card_gameid() + 4, 2)) continue;   /* this game's: from the files below */
+        const u32 first = be16c(d + 0x36), cnt = be16c(d + 0x38); if (first < 5 || first >= nblk || !cnt || cnt > nblk) continue;
+        u32 b = first, got = 0; while (got < cnt && b >= 5 && b < nblk) { chain[got++] = b; b = be16c(obat + 0x0a + 2 * (b - 5)); }
+        if (got != cnt) continue;
+        if (!img_place(out, dir, fat, nblk, &next, &e, d, img, chain, NULL)) lost++;
+    }
+    for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) {
+        u8 h[0x40]; memcpy(h, g_f[i].hdr, 0x40); put16(h + 0x38, g_f[i].len / SECTOR);
+        if (!img_place(out, dir, fat, nblk, &next, &e, h, NULL, NULL, g_f[i].data)) lost++;
+    }
+    put16(dir + 0x1ffa, dcnt); cm_sum(dir, 0x1ffc, dir + 0x1ffc);
+    put16(fat + 4, bcnt); put16(fat + 6, nblk - next); put16(fat + 8, next > 5 ? next - 1 : 4); cm_sum(fat + 4, SECTOR - 4, fat);
+    memcpy(out + 2 * SECTOR, dir, SECTOR); memcpy(out + 4 * SECTOR, fat, SECTOR);
+    if (!cm_on()) { g_foreign_blk[g_cc] = 0; g_foreign_files[g_cc] = 0;
+        for (int k = 0; k < e; k++) { const u8* d = dir + 0x40 * k;
+            if (memcmp(d, card_gameid(), 4) || memcmp(d + 4, card_gameid() + 4, 2)) { g_foreign_blk[g_cc] += be16c(d + 0x38); g_foreign_files[g_cc]++; } } }
+    g_img_blocks[g_cc] = nblk;
+    char tmp[1100]; snprintf(tmp, sizeof tmp, "%s.tmp", src);
+    fp = fopen(tmp, "wb"); int wrote = 0;
+    if (fp) { wrote = fwrite(out, 1, (size_t)sz, fp) == (size_t)sz; if (fclose(fp)) wrote = 0; }
+    if (wrote && rename(tmp, src) != 0) { remove(src); wrote = rename(tmp, src) == 0; }
+    if (!wrote) { remove(tmp); fprintf(stderr, "[card] T99z99: the card in slot %c (%s) could not be written\n", g_cc ? 'B' : 'A', src); }
+    else { static unsigned n; if (n++ < 20) fprintf(stderr, "[card] T99z99: the card in slot %c (%s) was written: %d file(s), %u blocks free%s\n",
+                                                     g_cc ? 'B' : 'A', src, e, nblk - next, lost ? " (some files did not fit!)" : ""); }
+    free(out); free(chain); free(img);
 }
-static void cm_changed(void) { if (g_cc == 1) { struct stat st; const char* src = card_b_src(); if (src[0] && stat(src, &st) == 0 && !(st.st_mode & S_IFDIR)) cm_write_image(); } cm_publish(); }
+static void cm_changed(void) { if (img_rw(g_cc)) img_write(); cm_publish(); }
 /* a directory entry the program set (__CARDSetStatusEx: a copy's game code, name, icons, attributes, copy count) into file i */
 static void apply_dirent(int i, const u8* e) {
     u8 h[0x40]; memcpy(h, e, 0x40); memcpy(h + 0x36, g_f[i].hdr + 0x36, 4);   /* the file's own block fields */
@@ -613,10 +739,10 @@ static void apply_dirent(int i, const u8* e) {
     memcpy(g_f[i].hdr, h, 0x40); snprintf(g_f[i].name, sizeof g_f[i].name, "%.32s", (char*)h + 8);
     if (moved) {
         if (!cm_on()) g_f[i].home[0] = 0;                                   /* a game: <name>.gci in its saves folder */
-        else if (g_cc == 0) cm_home_for(h, g_f[i].name, g_f[i].home, sizeof g_f[i].home);   /* that game's saves folder */
+        else if (g_cc == 0) { if (!slot_a_img()) cm_home_for(h, g_f[i].name, g_f[i].home, sizeof g_f[i].home); }   /* that game's saves folder (T99z99: not with a card in slot A) */
         else if (g_f[i].home[0]) cm_new_home(&g_f[i]);                    /* the inserted folder card */
         char now[700]; file_path(&g_f[i], now, sizeof now);
-        if (strcmp(old, now) && !(cm_on() && g_cc == 1 && !g_f[i].home[0])) remove(old);
+        if (strcmp(old, now) && !(img_rw(g_cc) && !g_f[i].home[0])) remove(old);
     }
     persist(&g_f[i]);
 }
@@ -631,7 +757,7 @@ int rt_hook_cardupdate(Ctx* c, int what) {
         for (int i = 0; i < MAXFILES; i++) {
             const u8* e = MP(dir + 0x40 * (u32)i);
             if (!g_f[i].used) continue;
-            if (be32(e) == 0xffffffffu) { char p[700]; file_path(&g_f[i], p, sizeof p); if (!(g_cc == 1 && !g_f[i].home[0])) remove(p); free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); continue; }
+            if (be32(e) == 0xffffffffu) { char p[700]; file_path(&g_f[i], p, sizeof p); if (!((g_cc == 1 || img_rw(g_cc)) && !g_f[i].home[0])) remove(p); free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); continue; }
             apply_dirent(i, e);
         }
     }
@@ -645,7 +771,7 @@ void hle_card_set_diskid(u32 chan, u32 id) {   /* __CARDSetDiskID(chan, DVDDiskI
 }
 /* the launcher inserted a different card into slot B ("" = take it out): the boot ROM sees it at its next look */
 void hle_card_insert_b(const char* path) {
-    snprintf(g_card_b, sizeof g_card_b, "%s", path ? path : "");
+    cs_resolve(path ? path : "", g_card_b, sizeof g_card_b);   /* T99z99: relative to the gc2pc folder */
     const int keep = g_cc; g_cc = 1;
     for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); }
     g_img_blocks[1] = 0; if (g_card_b[0]) load_slot_b();
@@ -654,10 +780,41 @@ void hle_card_insert_b(const char* path) {
     fprintf(stderr, "[card] T99z58: slot B: %s\n", g_card_b[0] ? g_card_b : "no card");
 }
 void cm_new_home(CFile* f) {
-    if (g_cc == 0) { cm_home_for(f->hdr, f->name, f->home, sizeof f->home); return; }
+    if (g_cc == 0) { if (!slot_a_img()) cm_home_for(f->hdr, f->name, f->home, sizeof f->home); return; }   /* T99z99: a card in slot A keeps it */
     const char* src = card_b_src(); struct stat st;
     if (src[0] && stat(src, &st) == 0 && (st.st_mode & S_IFDIR)) {
         char safe[40]; int j = 0; for (int k = 0; f->name[k] && j < 38; k++) { char ch = f->name[k]; safe[j++] = ((ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '-' || ch == '.') ? ch : '_'; } safe[j] = 0;
         snprintf(f->home, sizeof f->home, "%s/%.6s-%s.gci", src, (char*)f->hdr, safe);
     }
+}
+
+/* T99z99: the GameCube Menu put a card into slot A ("" = taken out: slot A is the converted games' saves again) */
+void hle_card_insert_a(const char* path) {
+    g_slots_read = 1; cs_resolve(path ? path : "", g_card_a, sizeof g_card_a);
+    const int keep = g_cc; g_cc = 0;
+    for (int i = 0; i < MAXFILES; i++) if (g_f[i].used) { free(g_f[i].data); memset(&g_f[i], 0, sizeof g_f[i]); }
+    g_img_blocks[0] = 0; g_foreign_blk[0] = g_foreign_files[0] = 0;
+    if (g_cm.ok > 0) ST32(g_cm.base + 0x00, 0);   /* the old card is out: the screen mounts the new one */
+    g_cm_work[0] = 0; g_cc = keep; g_a_gap = 30;
+    fprintf(stderr, "[card] T99z99: slot A: %s\n", g_card_a[0] ? g_card_a : "the converted games' saves");
+}
+/* T99z99: a new, formatted 2043-block memory card image as Dolphin makes it: block 0 the card's header (serial number, format time,
+ * size 128 Mbit, ANSI, checksums), blocks 1-2 the directory, 3-4 the block map, then 2043 free blocks.  0 = made. */
+int hle_card_make_image(const char* path) {
+    const u32 nblk = 2048; u8* img = (u8*)malloc((size_t)nblk * SECTOR); if (!img) return -1;
+    memset(img, 0xff, (size_t)nblk * SECTOR);
+    const u64 now = (u64)((s64)time(NULL) - 946684800) * 40500000ull;   /* the console clock: ticks since 2000 */
+    u8* h = img; for (int i = 0; i < 12; i++) h[i] = (u8)((u8)(now >> ((i % 8) * 8)) ^ (u8)(0x5a + i * 17));   /* a serial number */
+    put32(h + 0x0c, (u32)(now >> 32)); put32(h + 0x10, (u32)now);
+    put32(h + 0x14, 0); put32(h + 0x18, 0); put32(h + 0x1c, 0); put16(h + 0x20, 0); put16(h + 0x22, nblk / 16); put16(h + 0x24, 0);
+    cm_sum(h, 0x1fc, h + 0x1fc);
+    for (int k = 1; k <= 2; k++) { u8* d = img + k * SECTOR; put16(d + 0x1ffa, (u32)(k - 1)); cm_sum(d, 0x1ffc, d + 0x1ffc); }
+    for (int k = 3; k <= 4; k++) { u8* b = img + k * SECTOR; memset(b, 0, SECTOR); put16(b + 4, (u32)(k - 3)); put16(b + 6, nblk - 5); put16(b + 8, 4); cm_sum(b + 4, SECTOR - 4, b); }
+    char tmp[1100]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE* fp = fopen(tmp, "wb"); int ok = 0;
+    if (fp) { ok = fwrite(img, 1, (size_t)nblk * SECTOR, fp) == (size_t)nblk * SECTOR; if (fclose(fp)) ok = 0; }
+    free(img);
+    if (!ok || rename(tmp, path) != 0) { remove(tmp); fprintf(stderr, "[card] T99z99: could not make the memory card %s\n", path); return -1; }
+    fprintf(stderr, "[card] T99z99: new memory card %s (2043 blocks)\n", path);
+    return 0;
 }

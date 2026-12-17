@@ -442,7 +442,7 @@ static void block_current(Ctx* c) {
     for (long spins = 0; g_t[me].state != 2; spins++) {
         int n = next_ready(me);
         if (n >= 0 && n != me && switchpoll_due()) {   /* T99z91 gc2pc_switchpoll (see switchpoll_due) */
-            hle_poll_events(c);
+            { extern int g_gbp_switchpoll; g_gbp_switchpoll = 1; hle_poll_events(c); g_gbp_switchpoll = 0; }   /* T99z100: not the Game Boy Player's streams (hle/gbplayer.c) */
             if (g_t[me].state == 2) break;
             n = next_ready(me);
         }

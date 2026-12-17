@@ -19,6 +19,7 @@ GbBlockFn gb_xlat_lookup(Gb* g);   /* the block for g->pc in the code that is ma
 /* runs until cycle `until`; 0, or -1 when the game reached code that was not converted (gb_xlat_missing says where) */
 int gb_xlat_run(Gb* g, s64 until);
 u32 gb_xlat_missing(void);         /* bank << 16 | address */
+int gb_xlat_learn(Gb* g, char* out, int cap);   /* T99z101: lines for learned.txt (0 = nothing) */
 #ifdef __cplusplus
 }
 #endif

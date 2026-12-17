@@ -54,6 +54,8 @@
 #include <aurora/imgui.h>
 
 extern "C" void hle_card_insert_b(const char* path);   /* hle/card.c: a card into slot B ("" = out) */
+extern "C" void hle_card_insert_a(const char* path);   /* T99z99: a card into slot A ("" = the converted games' saves) */
+extern "C" int hle_card_make_image(const char* path);  /* T99z99: a new formatted 2043-block card */
 extern "C" int hle_bsloader_seen(void);                  /* hle/extra.c: the boot ROM read the inserted disc's loader */
 extern "C" int hle_bsloader_ever(void);                  /* hle/extra.c: ... at least once in this run (T99z63) */
 extern "C" uint8_t* g_mem;
@@ -62,6 +64,23 @@ extern "C" int hle_dvd_empty(void);
 extern "C" void hle_launcher_insert(const char* game_dir);
 extern "C" int gc2pc_handoff_prepare(void* hwnd);                /* win_restart.cpp: T99z62 gc2pc_handoff */
 extern "C" int gc2pc_handoff_wait(unsigned ms, unsigned pid);
+/* T99z97 gc2pc_pads (runtime/platform_aurora.cpp): the controllers and their settings in controllers.ini */
+int gc2pc_pads_count();
+int gc2pc_pads_port_index(int port);
+SDL_Gamepad* gc2pc_pads_gamepad(int i);
+std::string gc2pc_pads_key(int i);
+std::string gc2pc_pads_name(const std::string& key);
+std::string gc2pc_pads_player(int p);
+void gc2pc_pads_set_player(int p, const std::string& v);
+std::string gc2pc_pads_light_default();
+void gc2pc_pads_set_light_default(const std::string& v);
+bool gc2pc_pads_cal_get(const std::string& key, int stick, float cal[7]);
+void gc2pc_pads_cal_set(const std::string& key, const char* name, const float* main_cal, const float* c_cal);
+bool gc2pc_pads_parse_rgb(const std::string& v, uint8_t& r, uint8_t& g, uint8_t& b);
+void gc2pc_pads_preview_light(const std::string& v);
+void gc2pc_ini_set_file(const std::string& path, const char* key, const std::string& val);
+static bool pads_page_on() { static int v = -1; if (v < 0) v = getenv("GC2PC_NO_PADPROFILE") == NULL; return v != 0; }
+static bool strcasecmp_ascii(const std::string& a, const char* b) { size_t i = 0; for (; i < a.size() && b[i]; i++) if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) return true; return !(i == a.size() && !b[i]); }
 
 namespace {
 bool on() {
@@ -198,6 +217,32 @@ std::string g_last_disc;   /* T99z82: the folder name (in Ports) of the game who
 bool lastdisc_on() { static int v = -1; if (v < 0) v = getenv("GC2PC_NO_LASTDISC") == NULL; return v != 0; }
 std::string g_card_b_path;   /* the memory card in slot B ("Insert a different memory card"): a card image or a folder of .gci saves */
 long long g_cfg_mtime = -1;
+/* T99z99 gc2pc_cardslots: the cards "in the console" for every game and this menu: memorycards.ini (gc2pc folder) slot_a= / slot_b=.
+ * Before that file exists, slot B is launcher.cfg's card_b= as before.  GC2PC_NO_CARDSLOTS=1: launcher.cfg card_b= only. */
+bool cardslots_on() { static int v = -1; if (v < 0) v = getenv("GC2PC_NO_CARDSLOTS") == NULL; return v != 0; }
+std::string g_card_a_path; long long g_cards_mtime = -2;
+long long file_mtime(const char* p);
+void load_cards(const std::string& cfg_b) {
+    std::string a, b = cfg_b;
+    if (cardslots_on() && file_mtime("memorycards.ini") >= 0) { a = ini_value("memorycards.ini", "slot_a"); b = ini_value("memorycards.ini", "slot_b"); }
+    g_cards_mtime = file_mtime("memorycards.ini");
+    if (a != g_card_a_path) { g_card_a_path = a; hle_card_insert_a(a.c_str()); }
+    if (b != g_card_b_path) { g_card_b_path = b; hle_card_insert_b(b.c_str()); }
+}
+void save_cards() {   /* memorycards.ini: the two slots (other lines kept) */
+    std::vector<std::string> keep;
+    if (FILE* f = fopen("memorycards.ini", "rb")) { char line[1400];
+        while (fgets(line, sizeof line, f)) { std::string l = line; while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+            if (l.empty() || l[0] == ';' || !l.compare(0, 7, "slot_a=") || !l.compare(0, 7, "slot_b=")) continue; keep.push_back(l); }
+        fclose(f); }
+    if (FILE* f = fopen("memorycards.ini", "wb")) {
+        fprintf(f, "; gc2pc: the memory cards in the console, for every converted game and the GameCube Menu (paths: the gc2pc folder or full paths).\r\n"
+                   "; slot_a empty: slot A is each game's own saves folder.  slot_b empty: no card.  A game's own card_b= (its Memory cards window) wins for slot B.\r\n");
+        fprintf(f, "slot_a=%s\r\nslot_b=%s\r\n", g_card_a_path.c_str(), g_card_b_path.c_str());
+        for (const std::string& l : keep) fprintf(f, "%s\r\n", l.c_str());
+        fclose(f); }
+    g_cards_mtime = file_mtime("memorycards.ini");
+}
 long long file_mtime(const char* p) { std::error_code ec; const auto t = std::filesystem::last_write_time(p, ec); return ec ? -1 : (long long)t.time_since_epoch().count(); }
 void load_cfg() {
     const std::string v = ini_value("launcher.cfg", "view"); g_view = v == "box2d" ? VIEW_BOX2D : v == "box3d" ? VIEW_BOX3D : VIEW_DISC;
@@ -205,8 +250,7 @@ void load_cfg() {
       g_layout = uiopt_on() && l == "grid" ? LAYOUT_GRID : LAYOUT_CAROUSEL;
       g_grid_cols = c.empty() ? 5 : std::max(3, std::min(8, atoi(c.c_str())));
       g_md_once = uiopt_on() && m != "each"; g_gbp_autoload = a == "1"; }
-    const std::string b = ini_value("launcher.cfg", "card_b");
-    if (b != g_card_b_path) { g_card_b_path = b; hle_card_insert_b(b.c_str()); }
+    load_cards(ini_value("launcher.cfg", "card_b"));   /* T99z99: memorycards.ini (launcher.cfg card_b= before it exists) */
     g_cart_dir = ini_value("launcher.cfg", "gba_cart"); g_gba_bios = ini_value("launcher.cfg", "gba_bios");   /* T99z70 */
     g_last_disc = ini_value("launcher.cfg", "disc");   /* T99z82 */
     g_gbc_bios = ini_value("launcher.cfg", "gbc_bios"); g_gb_bios = ini_value("launcher.cfg", "gb_bios"); g_gb_green = ini_value("launcher.cfg", "gb_colours") == "green";   /* T99z85 */
@@ -531,7 +575,7 @@ void run_tool(const char* action) {
 }
 
 /* ---------------------------------------------------------------- drawing */
-enum Page { PAGE_NONE = 0, PAGE_GAMES = 1, PAGE_SETTINGS = 2, PAGE_CARD = 3, PAGE_GBA = 4, PAGE_GBASET = 5, PAGE_UIOPT = 6, PAGE_ROMS = 7 };   /* T99z88: ROM folders */   /* T99z83: UI options */   /* T99z70: the Game Boy page, its settings */
+enum Page { PAGE_NONE = 0, PAGE_GAMES = 1, PAGE_SETTINGS = 2, PAGE_CARD = 3, PAGE_GBA = 4, PAGE_GBASET = 5, PAGE_UIOPT = 6, PAGE_ROMS = 7, PAGE_PADS = 8, PAGE_PADCAL = 9, PAGE_PADLIGHT = 10, PAGE_CARDINS = 11 };   /* T99z99: "insert the new card into" */   /* T99z97: Controllers */   /* T99z88: ROM folders */   /* T99z83: UI options */   /* T99z70: the Game Boy page, its settings */
 int g_page = PAGE_NONE, g_card_back = PAGE_NONE;
 uint16_t g_btn_prev = 0, g_btn_edge = 0;   /* buttons the launcher keeps from the BIOS (edges = newly pressed) */
 
@@ -1209,6 +1253,185 @@ void uiopt_page() {
     x = button_hint(dl, x, y, "A", kGreen, "Choose / change"); button_hint(dl, x, y, "B", kRed, "Back");
 }
 
+/* ---------------------------------------------------------------- T99z97 gc2pc_pads: Launcher Settings > Controllers
+ * Who is player 1-4 (Auto: the controller used last, see platform_aurora.cpp gc2pc_pads), guided stick calibration, the default
+ * light colour of PlayStation controllers and each game's own colour.  Kept in controllers.ini (gc2pc folder) and, for a game's
+ * colour, in that game's .ini (controller_light).  GC2PC_NO_PADPROFILE=1: no Controllers row. */
+struct LightChoice { const char* name; const char* value; };
+const LightChoice kLights[] = {{"Off (controller's own)", "off"}, {"Red", "FF0000"}, {"Orange", "FF5000"}, {"Gold", "FFA000"}, {"Yellow", "FFC800"},
+    {"Lime", "80FF00"}, {"Green", "00E000"}, {"Teal", "00FF90"}, {"Cyan", "00D0FF"}, {"Sky blue", "0090FF"}, {"Blue", "0030FF"},
+    {"GameCube indigo", "8000FF"}, {"Purple", "B000FF"}, {"Violet", "E000FF"}, {"Magenta", "FF00C0"}, {"Pink", "FF2080"}, {"White", "FFFFFF"}};   /* T99z99: more colours */
+const int kNLights = (int)(sizeof kLights / sizeof *kLights);
+int light_index(const std::string& v) { for (int i = 0; i < kNLights; i++) if (!strcasecmp_ascii(v, kLights[i].value)) return i; return -1; }
+std::string light_name(const std::string& v) { const int i = light_index(v); return i >= 0 ? kLights[i].name : ("#" + v); }
+/* the connected controllers: index (Aurora's order) and key */
+std::vector<std::pair<int, std::string>> pads_connected() { std::vector<std::pair<int, std::string>> r; const int n = gc2pc_pads_count();
+    for (int i = 0; i < n; i++) { std::string k = gc2pc_pads_key(i); if (!k.empty()) r.push_back({i, k}); } return r; }
+std::string pad_name_of(int i) { SDL_Gamepad* gp = gc2pc_pads_gamepad(i); const char* nm = gp ? SDL_GetGamepadName(gp) : nullptr; return nm ? nm : "Controller"; }
+std::string pad_name_key(const std::string& key) {
+    for (auto& c : pads_connected()) if (c.second == key) return pad_name_of(c.first);
+    const std::string n = gc2pc_pads_name(key); return (n.empty() ? std::string("Controller") : n) + " (not connected)"; }
+void row_box(ImDrawList* dl, float x0, float y, float w, float h) { const float s = ui_scale(); dl->AddRectFilled(ImVec2(x0 - 10 * s, y - 4 * s), ImVec2(x0 + w, y + h - 8 * s), IM_COL32(120, 100, 220, 120), 5.f * s); }
+
+void pads_page() {
+    const int n = 8; static int sel = 0;
+    const uint16_t e = g_btn_edge; g_btn_edge = 0;
+    if (e & 0x0200) { g_page = PAGE_SETTINGS; return; }
+    if (e & 0x0008) sel = (sel + n - 1) % n;
+    if (e & 0x0004) sel = (sel + 1) % n;
+    const int d = (e & 0x0001) ? -1 : (e & 0x0002) ? 1 : 0;
+    const auto con = pads_connected();
+    if (sel < 4 && (d || (e & 0x0100))) {   /* Player N: Auto -> None -> each connected controller */
+        std::vector<std::string> opts = {"auto", "none"}; for (auto& c : con) opts.push_back(c.second);
+        const std::string cur = gc2pc_pads_player(sel); int at = 0; for (int i = 0; i < (int)opts.size(); i++) if (opts[i] == cur) at = i;
+        at = (at + (d < 0 ? (int)opts.size() - 1 : 1)) % (int)opts.size();
+        gc2pc_pads_set_player(sel, opts[at]);
+    } else if (sel == 4 && (e & 0x0100)) { g_page = PAGE_PADCAL; return; }
+    else if (sel == 5 && (d || (e & 0x0100))) {
+        int i = light_index(gc2pc_pads_light_default()); if (i < 0) i = 0;
+        i = (i + (d < 0 ? kNLights - 1 : 1)) % kNLights; gc2pc_pads_set_light_default(kLights[i].value); gc2pc_pads_preview_light(kLights[i].value);
+    } else if (sel == 6 && (e & 0x0100)) { g_page = PAGE_PADLIGHT; return; }
+    else if (sel == 7 && (e & 0x0100)) { g_page = PAGE_SETTINGS; return; }
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    page_background(dl, "Controllers");
+    const ImVec2 ds = ImGui::GetIO().DisplaySize; const float s = ui_scale();
+    const float x0 = ds.x * 0.5f - 300 * s, y0 = 84 * s, rh = 34.f * s;
+    static const char* kHelp[n] = {"Auto: the controller you played with last, else the first one connected. Left / Right: choose.",
+        "Player 2. Auto: the next controller by when it was last used.", "Player 3.", "Player 4.",
+        "Centre, dead zone and full range of the sticks, for one controller.",
+        "The light of PlayStation 4 / 5 controllers in every game that has no colour of its own.",
+        "Choose a light colour for each game (Luigi's Mansion green, Kirby Air Ride pink...).", ""};
+    for (int i = 0; i < n; i++) {
+        const float y = y0 + i * rh;
+        if (i == sel) row_box(dl, x0, y, 610 * s, rh);
+        std::string label, val;
+        if (i < 4) {
+            label = "Player " + std::to_string(i + 1);
+            const std::string p = gc2pc_pads_player(i);
+            if (p == "auto") { const int ix = gc2pc_pads_port_index(i); val = "Auto  (" + (ix >= 0 ? pad_name_of(ix) : std::string(i == 0 ? "keyboard" : "nobody")) + ")"; }
+            else if (p == "none") val = "None"; else val = pad_name_key(p);
+            val = "<  " + val + "  >";
+        } else if (i == 4) label = "Calibrate sticks...";
+        else if (i == 5) { label = "Default light colour"; val = "<  " + light_name(gc2pc_pads_light_default()) + "  >"; }
+        else if (i == 6) label = "Light colour per game...";
+        else label = "Back";
+        text_at(dl, 19 * s, ImVec2(x0, y), IM_COL32(240, 240, 250, 255), label.c_str());
+        if (!val.empty()) text_at(dl, 17 * s, ImVec2(x0 + 590 * s, y + 2 * s), IM_COL32(150, 230, 180, 255), val.c_str(), 1.f);
+    }
+    text_at(dl, 15 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 6 * s), IM_COL32(180, 175, 220, 255), kHelp[sel], 0.5f);
+    std::string list = "Connected: "; if (con.empty()) list += "no controllers";
+    for (size_t i = 0; i < con.size(); i++) list += (i ? ", " : "") + pad_name_of(con[i].first);
+    text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 32 * s), IM_COL32(170, 230, 190, 255), list.c_str(), 0.5f);
+    float x = ds.x * 0.5f - 160 * s; const float y = ds.y - 40 * s;
+    x = button_hint(dl, x, y, "A", kGreen, "Choose"); button_hint(dl, x, y, "B", kRed, "Back");
+}
+
+/* guided calibration: let go (centre and rest noise, 1.5 s), roll both sticks around their edge (range), A saves */
+void padcal_page() {
+    static int st = 0, pick = 0; static uint64_t t0 = 0; static double sum[4]; static float lo[4], hi[4], rmin[4], rmax[4]; static int ns = 0;
+    static std::string msg; static uint64_t msg_t = 0; static bool prevA = false, prevB = false;
+    const auto con = pads_connected();
+    uint16_t e = g_btn_edge; g_btn_edge = 0;
+    if (con.empty()) { st = 0; if (e & 0x0300) { g_page = PAGE_PADS; return; } }
+    if (pick >= (int)con.size()) pick = 0;
+    SDL_Gamepad* gp = con.empty() ? nullptr : gc2pc_pads_gamepad(con[(size_t)pick].first);
+    bool A = (e & 0x0100) != 0, B = (e & 0x0200) != 0;   /* A / B on the controller being calibrated count too */
+    if (gp) { const bool a = SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_SOUTH), b = SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_EAST);
+        if (a && !prevA) A = true; if (b && !prevB) B = true; prevA = a; prevB = b; }
+    float ax[4] = {0, 0, 0, 0};
+    if (gp) { static const SDL_GamepadAxis kA[4] = {SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY};
+        for (int k = 0; k < 4; k++) ax[k] = (float)SDL_GetGamepadAxis(gp, kA[k]); }
+    const uint64_t now = SDL_GetTicks();
+    if (st == 0) {
+        if (B) { g_page = PAGE_PADS; return; }
+        if (!con.empty() && (e & 0x0001)) pick = (pick + (int)con.size() - 1) % (int)con.size();
+        if (!con.empty() && (e & 0x0002)) pick = (pick + 1) % (int)con.size();
+        if (gp && (e & 0x0800)) { gc2pc_pads_cal_set(con[(size_t)pick].second, pad_name_of(con[(size_t)pick].first).c_str(), nullptr, nullptr); msg = "Calibration removed: the sticks work as before."; msg_t = now; }
+        else if (gp && A) { st = 1; t0 = now; ns = 0; for (int k = 0; k < 4; k++) { sum[k] = 0; lo[k] = 1e9f; hi[k] = -1e9f; } }
+    } else if (st == 1) {   /* at rest */
+        if (B) st = 0;
+        else { for (int k = 0; k < 4; k++) { sum[k] += ax[k]; lo[k] = std::min(lo[k], ax[k]); hi[k] = std::max(hi[k], ax[k]); } ns++;
+            if (now - t0 >= 1500 && ns > 10) { st = 2; for (int k = 0; k < 4; k++) { rmin[k] = 0; rmax[k] = 0; } } }
+    } else if (st == 2) {   /* rolling */
+        float c[4]; for (int k = 0; k < 4; k++) c[k] = (float)(sum[k] / ns);
+        for (int k = 0; k < 4; k++) { rmin[k] = std::min(rmin[k], ax[k] - c[k]); rmax[k] = std::max(rmax[k], ax[k] - c[k]); }
+        if (B) st = 0;
+        else if (A) {
+            bool ok = true; for (int k = 0; k < 4; k++) if (rmax[k] < 0.35f * 32767.f || -rmin[k] < 0.35f * 32767.f) ok = false;
+            if (!ok) { msg = "Roll both sticks all the way to the edge, then press A."; msg_t = now; }
+            else {
+                float cal[2][7];
+                for (int s2 = 0; s2 < 2; s2++) {
+                    const int kx = s2 * 2, ky = kx + 1;
+                    const float noise = std::max(std::max(hi[kx] - c[kx], c[kx] - lo[kx]), std::max(hi[ky] - c[ky], c[ky] - lo[ky]));
+                    const float range = (rmax[kx] - rmin[kx] + rmax[ky] - rmin[ky]) * 0.25f;
+                    float dz = (noise * 1.5f + 0.03f * 32767.f) / range; dz = std::min(0.30f, std::max(0.04f, dz));
+                    cal[s2][0] = c[kx]; cal[s2][1] = c[ky]; cal[s2][2] = -rmin[kx]; cal[s2][3] = rmax[kx]; cal[s2][4] = -rmin[ky]; cal[s2][5] = rmax[ky]; cal[s2][6] = dz;
+                }
+                gc2pc_pads_cal_set(con[(size_t)pick].second, pad_name_of(con[(size_t)pick].first).c_str(), cal[0], cal[1]);
+                st = 3; t0 = now;
+            }
+        }
+    } else if (st == 3) { if (now - t0 > 1500 || A || B) st = 0; }
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    page_background(dl, "Calibrate Sticks");
+    const ImVec2 ds = ImGui::GetIO().DisplaySize; const float s = ui_scale();
+    const std::string who = gp ? pad_name_of(con[(size_t)pick].first) : std::string("No controller connected");
+    float tmp[7]; const bool has = gp && gc2pc_pads_cal_get(con[(size_t)pick].second, 0, tmp);
+    text_at(dl, 19 * s, ImVec2(ds.x * 0.5f, 74 * s), IM_COL32(150, 230, 180, 255), (st == 0 && con.size() > 1 ? "<  " + who + "  >" : who).c_str(), 0.5f);
+    const char* step = st == 0 ? (has ? "Calibrated. A: calibrate again   Y: remove the calibration" : "Not calibrated yet. A: start")
+                     : st == 1 ? "Let go of both sticks..." : st == 2 ? "Roll both sticks slowly around their edge, 3 times. Then press A." : "Saved. The games use it from now on.";
+    text_at(dl, 18 * s, ImVec2(ds.x * 0.5f, 102 * s), IM_COL32(240, 240, 250, 255), step, 0.5f);
+    for (int s2 = 0; s2 < 2; s2++) {   /* the two sticks: their gate, where they are now, and how far they reached */
+        const ImVec2 o(ds.x * 0.5f + (s2 ? 130 : -130) * s, 250 * s); const float R = 80 * s;
+        dl->AddCircle(o, R, IM_COL32(200, 200, 230, 150), 48, 2.f * s);
+        text_at(dl, 15 * s, ImVec2(o.x, o.y + R + 8 * s), IM_COL32(200, 200, 230, 255), s2 ? "C stick" : "Main stick", 0.5f);
+        if (st == 2) dl->AddRect(ImVec2(o.x + rmin[s2 * 2] / 32767.f * R, o.y + rmin[s2 * 2 + 1] / 32767.f * R), ImVec2(o.x + rmax[s2 * 2] / 32767.f * R, o.y + rmax[s2 * 2 + 1] / 32767.f * R), IM_COL32(120, 100, 220, 200), 0, 0, 1.5f * s);
+        dl->AddCircleFilled(ImVec2(o.x + ax[s2 * 2] / 32767.f * R, o.y + ax[s2 * 2 + 1] / 32767.f * R), 6 * s, IM_COL32(255, 220, 90, 255), 16);
+    }
+    if (!msg.empty() && now - msg_t < 3000) text_at(dl, 15 * s, ImVec2(ds.x * 0.5f, 370 * s), IM_COL32(255, 200, 150, 255), msg.c_str(), 0.5f);
+    float x = ds.x * 0.5f - 160 * s; const float y = ds.y - 40 * s;
+    x = button_hint(dl, x, y, "A", kGreen, st == 2 ? "Done" : "Start"); button_hint(dl, x, y, "B", kRed, st ? "Cancel" : "Back");
+}
+
+/* each game's light colour (its .ini controller_light): Default (Controllers' default colour), Off, or a colour */
+void padlight_page() {
+    static int sel = 0, top = 0; static std::vector<std::string> vals; static size_t seen = (size_t)-1;
+    const int n = (int)g_games.size() + 1;   /* + Back */
+    auto ini_of = [](const Game& g) { std::filesystem::path p(g.exe); p.replace_extension(".ini"); return p.string(); };
+    if (seen != g_games.size()) { seen = g_games.size(); vals.clear(); for (const Game& g : g_games) { std::string v = ini_value(ini_of(g), "controller_light"); vals.push_back(v.empty() ? "default" : v); } }
+    const uint16_t e = g_btn_edge; g_btn_edge = 0;
+    if (e & 0x0200) { seen = (size_t)-1; g_page = PAGE_PADS; return; }
+    if (e & 0x0008) sel = (sel + n - 1) % n;
+    if (e & 0x0004) sel = (sel + 1) % n;
+    const int d = (e & 0x0001) ? -1 : (e & 0x0002) ? 1 : 0;
+    if (sel == n - 1 && (e & 0x0100)) { seen = (size_t)-1; g_page = PAGE_PADS; return; }
+    if (sel < n - 1 && (d || (e & 0x0100))) {
+        int i = !strcasecmp_ascii(vals[(size_t)sel], "default") ? -1 : light_index(vals[(size_t)sel]);   /* -1 Default, 0.. kLights */
+        i = i + 1; i = (i + (d < 0 ? kNLights : 1)) % (kNLights + 1); i -= 1;
+        vals[(size_t)sel] = i < 0 ? "default" : kLights[i].value;
+        gc2pc_ini_set_file(ini_of(g_games[(size_t)sel]), "controller_light", vals[(size_t)sel]);
+        gc2pc_pads_preview_light(i < 0 ? gc2pc_pads_light_default() : std::string(kLights[i].value));
+    }
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    page_background(dl, "Light Colour Per Game");
+    const ImVec2 ds = ImGui::GetIO().DisplaySize; const float s = ui_scale();
+    const float x0 = ds.x * 0.5f - 300 * s, y0 = 80 * s, rh = 30.f * s; const int vis = std::max(3, (int)((ds.y - y0 - 80 * s) / rh));
+    if (sel < top) top = sel; if (sel >= top + vis) top = sel - vis + 1;
+    for (int r = 0; r < vis && top + r < n; r++) {
+        const int i = top + r; const float y = y0 + r * rh;
+        if (i == sel) row_box(dl, x0, y, 610 * s, rh);
+        if (i == n - 1) { text_at(dl, 18 * s, ImVec2(x0, y), IM_COL32(240, 240, 250, 255), "Back"); continue; }
+        text_at(dl, 17 * s, ImVec2(x0, y), IM_COL32(240, 240, 250, 255), g_games[(size_t)i].title.c_str());
+        const std::string& v = vals[(size_t)i];
+        const std::string shown = !strcasecmp_ascii(v, "default") ? "Default (" + light_name(gc2pc_pads_light_default()) + ")" : light_name(v);
+        uint8_t cr, cg, cb; if (gc2pc_pads_parse_rgb(!strcasecmp_ascii(v, "default") ? gc2pc_pads_light_default() : v, cr, cg, cb))
+            dl->AddCircleFilled(ImVec2(x0 + 600 * s, y + 10 * s), 7 * s, IM_COL32(cr, cg, cb, 255), 16);
+        text_at(dl, 16 * s, ImVec2(x0 + 585 * s, y + 2 * s), IM_COL32(150, 230, 180, 255), ("<  " + shown + "  >").c_str(), 1.f);
+    }
+    float x = ds.x * 0.5f - 200 * s; const float y = ds.y - 40 * s;
+    x = button_hint(dl, x, y, "A", kGreen, "Next colour"); button_hint(dl, x, y, "B", kRed, "Back");
+}
 /* ---------------------------------------------------------------- the Launcher Settings page */
 int g_roms_back = PAGE_SETTINGS;   /* T99z88: the page "ROM folders" goes back to */
 void settings_page() {
@@ -1219,12 +1442,16 @@ void settings_page() {
         {"Add game folder...", "AddFolder", "Convert an extracted disc (a folder with sys and files)."},
         {"Add disc image...", "AddImage", "Convert a .iso / .gcm disc image."},
         {"Universal settings...", "Universal", "Settings copied into every converted game (F1 menu defaults)."},
+        {"Controllers...", "@pads", "Who is player 1-4, stick calibration, and the light colour of PlayStation controllers."},   /* T99z97 */
+        {"RetroAchievements...", "RetroAchievements", "Sign in to RetroAchievements: achievements in the converted games (Casual mode)."},   /* T99z98 */
         {"Texture packs", "TexturePacks", "Open the TexturePacks folder."},
         {"Game Boy games...", "@gba", "Game Boy Advance games for the Game Boy Player."},   /* T99z70 */
-        {"Memory card in slot B...", "@card", "Insert a different memory card into slot B (a Dolphin card image or a folder of saves), or take it out."},
+        {"Memory cards...", "@card", "Create a memory card, put cards into slot A and slot B (every game uses them), or take them out."},   /* T99z99 */
         {"Back", nullptr, ""}};
     std::vector<Item> kItems;   /* T99z70: without the Game Boy row when GC2PC_NO_GBACARTS=1 */
-    for (const Item& it : kAll) if ((gbacarts_on() || !it.action || strcmp(it.action, "@gba")) && (romfolders_on() || !it.action || strcmp(it.action, "@roms"))) kItems.push_back(it);
+    for (const Item& it : kAll) if ((gbacarts_on() || !it.action || strcmp(it.action, "@gba")) && (romfolders_on() || !it.action || strcmp(it.action, "@roms"))
+        && (pads_page_on() || !it.action || strcmp(it.action, "@pads"))
+        && (!getenv("GC2PC_NO_RETROACH") || !it.action || strcmp(it.action, "RetroAchievements"))) kItems.push_back(it);   /* T99z98 */
     const int n = (int)kItems.size();
     static int sel = 0; if (sel >= n) sel = 0;
     const uint16_t e = g_btn_edge; g_btn_edge = 0;
@@ -1235,6 +1462,7 @@ void settings_page() {
     if (e & 0x0100) { if (sel == n - 1) { g_page = PAGE_NONE; return; }
         if (kItems[sel].action && !strcmp(kItems[sel].action, "@gba")) { g_page = PAGE_GBASET; return; }   /* T99z70 */
         if (kItems[sel].action && !strcmp(kItems[sel].action, "@roms")) { g_roms_back = PAGE_SETTINGS; g_page = PAGE_ROMS; return; }   /* T99z88 */
+        if (kItems[sel].action && !strcmp(kItems[sel].action, "@pads")) { g_page = PAGE_PADS; return; }   /* T99z97 */
         if (kItems[sel].action && kItems[sel].action[0] == '@') { g_page = PAGE_CARD; g_card_back = PAGE_SETTINGS; return; } if (kItems[sel].action) run_tool(kItems[sel].action); }
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     page_background(dl, "Launcher Settings");
@@ -1341,34 +1569,112 @@ void roms_page() {
     x = button_hint(dl, x, y, "A", kGreen, "Choose"); button_hint(dl, x, y, "B", kRed, "Back");
 }
 
-/* ---------------------------------------------------------------- "Insert a different memory card" (slot B) */
+/* ---------------------------------------------------------------- T99z99: Memory Cards (create a card; the cards in slots A and B) */
+/* "Create a memory card" makes MemoryCards\Memory Card <n>.raw (a formatted 2043-block card, Dolphin's format) and asks where it
+ * goes: slot A, slot B or neither.  Slot A / slot B: Left / Right choose among the cards in MemoryCards (slot A also "the games'
+ * own saves", slot B "empty"); a card goes in one slot at a time.  The old rows insert any card image or folder of saves into
+ * slot B.  Everything is kept in memorycards.ini and used by every converted game. */
+std::vector<std::string> made_cards() {   /* MemoryCards\*.raw as "MemoryCards/<name>.raw", by name */
+    std::vector<std::string> v; std::error_code ec;
+    for (auto it = std::filesystem::directory_iterator("MemoryCards", ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        const std::string n = it->path().filename().string(); std::string ext = it->path().extension().string();
+        for (auto& ch : ext) ch = (char)tolower((unsigned char)ch);
+        if (ext == ".raw" && it->is_regular_file(ec)) v.push_back("MemoryCards/" + n);
+    }
+    std::sort(v.begin(), v.end()); return v;
+}
+std::string card_label(const std::string& p) {   /* "Memory Card 1" for MemoryCards/Memory Card 1.raw; a folder's or file's own name otherwise */
+    std::string n = std::filesystem::path(p).filename().string(); if (n.empty()) n = p;
+    if (n.size() > 4 && (n.substr(n.size() - 4) == ".raw" || n.substr(n.size() - 4) == ".RAW")) n.resize(n.size() - 4);
+    return n;
+}
+std::string g_new_card;   /* the card just made, for the "insert it into" page */
+void card_to_slot(int slot, const std::string& v) {   /* slot 0 = A, 1 = B; "" takes the card out */
+    if (slot == 0) { if (!v.empty() && v == g_card_b_path) { g_card_b_path.clear(); hle_card_insert_b(""); }   /* one slot at a time */
+                     g_card_a_path = v; hle_card_insert_a(v.c_str()); }
+    else { if (!v.empty() && v == g_card_a_path) { g_card_a_path.clear(); hle_card_insert_a(""); }
+           g_card_b_path = v; hle_card_insert_b(v.c_str()); }
+    save_cards(); save_cfg();
+}
+std::string g_card_msg; bool g_card_msg_err = false;
 void card_page() {
-    static int sel = 0; const int n = 4;
+    static int sel = 0; const int n = 6;
     const uint16_t e = g_btn_edge; g_btn_edge = 0;
     if (e & 0x0200) { g_page = g_card_back; return; }
     if (e & 0x0008) sel = (sel + n - 1) % n;
     if (e & 0x0004) sel = (sel + 1) % n;
-    if (e & 0x0100) {
-        if (sel == 0) run_tool("CardImage");
-        else if (sel == 1) run_tool("CardFolder");
-        else if (sel == 2) { g_card_b_path.clear(); save_cfg(); hle_card_insert_b(""); }
+    const std::vector<std::string> cards = made_cards();
+    if ((sel == 1 || sel == 2) && (e & 0x0103)) {   /* Left / Right / A: the next card for that slot */
+        std::vector<std::string> opts = {""}; for (const auto& c : cards) opts.push_back(c);
+        const std::string& cur = sel == 1 ? g_card_a_path : g_card_b_path;
+        int i = 0; for (int k = 0; k < (int)opts.size(); k++) if (opts[k] == cur) i = k;
+        if (i == 0 && !cur.empty()) { opts.push_back(cur); i = (int)opts.size() - 1; }   /* a card from elsewhere stays one of the choices */
+        i = (i + ((e & 0x0001) ? (int)opts.size() - 1 : 1)) % (int)opts.size();
+        card_to_slot(sel == 1 ? 0 : 1, opts[(size_t)i]); g_card_msg.clear();
+    } else if (e & 0x0100) {
+        if (sel == 0) {
+            std::error_code ec; std::filesystem::create_directories("MemoryCards", ec);
+            std::string p; for (int k = 1; k < 1000; k++) { p = "MemoryCards/Memory Card " + std::to_string(k) + ".raw"; if (!std::filesystem::exists(p, ec)) break; }
+            if (hle_card_make_image(p.c_str()) == 0) { g_new_card = p; g_page = PAGE_CARDINS; return; }
+            g_card_msg = "The memory card could not be made (is the gc2pc folder writable?)."; g_card_msg_err = true;
+        }
+        else if (sel == 3) run_tool("CardImage");
+        else if (sel == 4) run_tool("CardFolder");
         else { g_page = g_card_back; return; }
     }
-    static const char* kRows[] = {"Insert a memory card image (.raw / .gcp)...", "Insert a folder of saves (.gci)...", "Take the card out of slot B", "Back"};
     ImDrawList* dl = ImGui::GetForegroundDrawList();
-    page_background(dl, "Memory Card Slot B");
+    page_background(dl, "Memory Cards");
     const ImVec2 ds = ImGui::GetIO().DisplaySize; const float s = ui_scale();
-    const float x0 = ds.x * 0.5f - 230 * s, y0 = 110 * s, rh = 36 * s;
+    const float x0 = ds.x * 0.5f - 260 * s, y0 = 110 * s, rh = 36 * s;
+    const std::string rows[6] = {"Create a memory card",
+        "Slot A:  <  " + (g_card_a_path.empty() ? std::string("The games' own saves") : card_label(g_card_a_path)) + "  >",
+        "Slot B:  <  " + (g_card_b_path.empty() ? std::string("Empty") : card_label(g_card_b_path)) + "  >",
+        "Insert a card image into slot B...", "Insert a folder of saves into slot B...", "Back"};
+    for (int i = 0; i < n; i++) {
+        const float y = y0 + i * rh;
+        if (i == sel) dl->AddRectFilled(ImVec2(x0 - 10 * s, y - 4 * s), ImVec2(x0 + 530 * s, y + rh - 8 * s), IM_COL32(120, 100, 220, 120), 5.f * s);
+        text_at(dl, 19 * s, ImVec2(x0, y), IM_COL32(240, 240, 250, 255), rows[i].c_str());
+    }
+    dl->PushClipRect(ImVec2(20 * s, 0), ImVec2(ds.x - 20 * s, ds.y), true);
+    const char* help = sel == 0 ? "A new, empty 2043-block card (MemoryCards folder)."
+                     : sel == 1 ? "Left / Right: the card in slot A, for every game."
+                     : sel == 2 ? "Left / Right: the card in slot B, for every game."
+                     : sel == 3 ? "A Dolphin card (.raw / .gcp): games never change it."
+                     : sel == 4 ? "A folder of .gci saves." : "";
+    text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 12 * s), IM_COL32(180, 175, 220, 255), help, 0.5f);
+    if (!g_card_msg.empty()) text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 34 * s), g_card_msg_err ? IM_COL32(255, 170, 150, 255) : IM_COL32(170, 230, 190, 255), g_card_msg.c_str(), 0.5f);
+    else if (sel == 2 && !g_card_b_path.empty() && g_card_b_path.rfind("MemoryCards/", 0) != 0)
+        text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 34 * s), IM_COL32(170, 230, 190, 255), ("In slot B: " + g_card_b_path).c_str(), 0.5f);
+    dl->PopClipRect();
+    float x = ds.x * 0.5f - 160 * s; const float y = ds.y - 40 * s;
+    x = button_hint(dl, x, y, "A", kGreen, "Choose"); button_hint(dl, x, y, "B", kRed, "Back");
+}
+/* the card just made: into slot A, slot B, or neither */
+void cardins_page() {
+    static int sel = 0; const int n = 3;
+    const uint16_t e = g_btn_edge; g_btn_edge = 0;
+    if (e & 0x0200) { g_page = PAGE_CARD; return; }
+    if (e & 0x0008) sel = (sel + n - 1) % n;
+    if (e & 0x0004) sel = (sel + 1) % n;
+    if (e & 0x0100) {
+        if (sel < 2) card_to_slot(sel, g_new_card);
+        g_card_msg = card_label(g_new_card) + (sel == 0 ? " is in slot A." : sel == 1 ? " is in slot B." : " was made (MemoryCards folder); it is in no slot."); g_card_msg_err = false;
+        sel = 0; g_page = PAGE_CARD; return;
+    }
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    page_background(dl, "Insert the New Memory Card");
+    const ImVec2 ds = ImGui::GetIO().DisplaySize; const float s = ui_scale();
+    const float x0 = ds.x * 0.5f - 230 * s, y0 = 150 * s, rh = 36 * s;
+    text_at(dl, 17 * s, ImVec2(ds.x * 0.5f, 105 * s), IM_COL32(170, 230, 190, 255), (card_label(g_new_card) + " was made. Insert it into:").c_str(), 0.5f);
+    static const char* kRows[] = {"Slot A", "Slot B", "Neither (just keep the card)"};
     for (int i = 0; i < n; i++) {
         const float y = y0 + i * rh;
         if (i == sel) dl->AddRectFilled(ImVec2(x0 - 10 * s, y - 4 * s), ImVec2(x0 + 470 * s, y + rh - 8 * s), IM_COL32(120, 100, 220, 120), 5.f * s);
         text_at(dl, 19 * s, ImVec2(x0, y), IM_COL32(240, 240, 250, 255), kRows[i]);
     }
-    const std::string now = g_card_b_path.empty() ? std::string("Slot B is empty.") : "In slot B: " + g_card_b_path;
-    dl->PushClipRect(ImVec2(20 * s, 0), ImVec2(ds.x - 20 * s, ds.y), true);
-    text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 12 * s), IM_COL32(170, 230, 190, 255), now.c_str(), 0.5f);
-    text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 34 * s), IM_COL32(180, 175, 220, 255), "Slot A is the console's card: the saves of all your converted games.", 0.5f);
-    dl->PopClipRect();
+    const std::string now = sel == 0 ? "Slot A now: " + (g_card_a_path.empty() ? std::string("the games' own saves") : card_label(g_card_a_path))
+                          : sel == 1 ? "Slot B now: " + (g_card_b_path.empty() ? std::string("empty") : card_label(g_card_b_path)) : std::string("");
+    text_at(dl, 14 * s, ImVec2(ds.x * 0.5f, y0 + n * rh + 12 * s), IM_COL32(180, 175, 220, 255), now.c_str(), 0.5f);
     float x = ds.x * 0.5f - 160 * s; const float y = ds.y - 40 * s;
     x = button_hint(dl, x, y, "A", kGreen, "Choose"); button_hint(dl, x, y, "B", kRed, "Back");
 }
@@ -1382,7 +1688,7 @@ void bios_screen_overlay() {
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const ImVec2 ds = ImGui::GetIO().DisplaySize; const float s = ui_scale();
     float bx = ds.x - (card ? (x ? 500.f : 330.f) : 190.f) * s; const float y = 12 * s;
-    if (card) bx = button_hint(dl, bx, y, "Y", kGrey, "Insert a different memory card");
+    if (card) bx = button_hint(dl, bx, y, "Y", kGrey, "Memory cards");   /* T99z99 */
     if (x) button_hint(dl, bx, y, "X", kGrey, "Launcher Settings");
 }
 /* ---------------------------------------------------------------- the main cube: "Games" in the middle and the buttons */
@@ -1425,6 +1731,8 @@ extern "C" void gc2pc_launcher_pad(int port, uint8_t out[12]) {
           } }
         const uint16_t edge = (uint16_t)((b & ~g_btn_prev) | (g_page ? (uint16_t)(st | rep) : 0)); g_btn_prev = b;
         if ((edge & 0x0500) && getenv("GC2PC_LAUNCHER_WATCH")) fprintf(stderr, "[lwatch] frame %u button %04x state %d label %u page %d\n", g_frame, edge, menu_state(), g_label_used, g_page);
+        { static bool asked = false;   /* T99z97: the gc2pc launcher's "Calibrate sticks..." starts the menu on its Controllers page */
+          if (!asked && g_bios_ready && g_page == PAGE_NONE) { asked = true; const char* op = getenv("GC2PC_OPEN_PAGE"); if (op && !strcmp(op, "controllers") && pads_page_on()) { g_page = PAGE_PADS; g_btn_edge = 0; } } }
         if (g_page == PAGE_NONE && g_bios_ready && main_menu()) {
             if ((edge & 0x0100) && menu_state() == 0) { g_page = PAGE_GAMES; g_btn_edge = 0; }
             else if (edge & 0x0400) { g_page = PAGE_SETTINGS; g_btn_edge = 0; }
@@ -1521,6 +1829,7 @@ extern "C" void gc2pc_launcher_frame(void) {
     if (g_inserted >= 0 && g_inserted < (int)g_games.size() && g_swap_dir.empty() && !hle_bsloader_ever() && !hle_bsloader_seen() && frames - g_insert_frame > 240 && menu_state() == 2 && !g_page) {
         static bool once = false; if (!once) { once = true; fprintf(stderr, "[launcher] T99z58: the boot ROM did not load the disc: Game Play starts the game directly\n"); gc2pc_launcher_boot(); } }
     if (frames % 30 == 15 && file_mtime("launcher.cfg") != g_cfg_mtime) load_cfg();   /* a tool changed it (slot B card) */
+    if (frames % 30 == 20 && cardslots_on() && file_mtime("memorycards.ini") != g_cards_mtime) load_cards(ini_value("launcher.cfg", "card_b"));   /* T99z99 */
     bootgate_frame();
     lastdisc_frame();   /* T99z82 */
     pakmenu_frame();    /* T99z85 */
@@ -1543,10 +1852,14 @@ extern "C" void gc2pc_launcher_frame(void) {
             if (g_page == PAGE_GAMES) games_page();
             else if (g_page == PAGE_SETTINGS) settings_page();
             else if (g_page == PAGE_CARD) card_page();
+            else if (g_page == PAGE_CARDINS) cardins_page();   /* T99z99 */
             else if (g_page == PAGE_GBA) gba_page();               /* T99z70 */
             else if (g_page == PAGE_GBASET) gba_settings_page();   /* T99z70 */
             else if (g_page == PAGE_UIOPT) uiopt_page();            /* T99z83 */
             else if (g_page == PAGE_ROMS) roms_page();              /* T99z88 */
+            else if (g_page == PAGE_PADS) pads_page();              /* T99z97 */
+            else if (g_page == PAGE_PADCAL) padcal_page();          /* T99z97 */
+            else if (g_page == PAGE_PADLIGHT) padlight_page();      /* T99z97 */
             if (swap_off || g_page == before || g_page == PAGE_NONE) break;
         }
         if (g_page == PAGE_NONE) {

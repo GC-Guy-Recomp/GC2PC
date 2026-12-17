@@ -379,6 +379,19 @@ function Build-GbTools {   # T99z85: gb_discover.exe (Game Boy / Game Boy Color)
   }
   return (Join-Path $tb "Release\gb_discover.exe")
 }
+# T99z101 gc2pc_gbalearn: the places the game reached while playing that the last conversion had not found.  The Game Boy Player
+# writes them to learned.txt in the game's folder (and says on the screen to convert the game again); they are translated with
+# what discovery finds.  The file is copied next to the trace first: the translators take a comma-separated list of traces, and
+# a game's folder name may hold a comma.
+function Copy-Learned($c, $bk) {
+  $src = Join-Path $c.Dir "learned.txt"
+  if (-not (Test-Path -LiteralPath $src)) { return $null }
+  $dst = Join-Path $bk "learned.txt"
+  Copy-Item -LiteralPath $src -Destination $dst -Force
+  $n = @(Get-Content -LiteralPath $dst | Where-Object { $_ -match '^[JLER] ' }).Count
+  Write-Host "    + $n place(s) the game reached while playing (learned.txt)"
+  return $dst
+}
 # T99z85 gc2pc_gbc: one Game Boy or Game Boy Color game.  Discovery runs the game from the Game Boy Color BIOS (as the Game Boy
 # Player does) and, for an original Game Boy game, from the Game Boy BIOS too (the "Original green" choice); gbrecomp.py translates
 # the code both found; the same gba.dll interface as a Game Boy Advance game.
@@ -395,6 +408,7 @@ function Convert-Gb($c, $j, $bk, $gen) {
     if ((Native-Logged $script:gbDiscover $da $dlog) -ne 0) { Get-Content $dlog -Tail 15 | ForEach-Object { Write-Host "    $_" }; throw "discovery failed (log: $dlog)" }
     Get-Content $dlog -Tail 1 | ForEach-Object { Write-Host "    $_" }
   }
+  $lt = Copy-Learned $c $bk; if ($lt) { $traces += $lt }   # T99z101
   Write-Host "  2/3  translating the game into C"
   $tlog = Join-Path $bk "translate.log"
   if ((Native-Logged $py @("-I", (Join-Path $root "source\tools\gb\gbrecomp.py"), ($bios -join ','), $j.rom, ($traces -join ','), $gen) $tlog) -ne 0) {
@@ -424,9 +438,10 @@ function Convert-Gba($c) {   # one Game Boy game; $true when its gba.dll was bui
     $dlog = Join-Path $bk "discover.log"
     if ((Native-Logged $script:gbaDiscover $da $dlog) -ne 0) { Get-Content $dlog -Tail 15 | ForEach-Object { Write-Host "    $_" }; throw "discovery failed (log: $dlog)" }
     Get-Content $dlog -Tail 1 | ForEach-Object { Write-Host "    $_" }
+    $tr = $trace; $lt = Copy-Learned $c $bk; if ($lt) { $tr = "$trace,$lt" }   # T99z101
     Write-Host "  2/3  translating the game into C"
     $tlog = Join-Path $bk "translate.log"
-    if ((Native-Logged $py @("-I", (Join-Path $root "source\tools\gba\gbarecomp.py"), $script:gbaBios, $j.rom, $trace, $gen) $tlog) -ne 0) {
+    if ((Native-Logged $py @("-I", (Join-Path $root "source\tools\gba\gbarecomp.py"), $script:gbaBios, $j.rom, $tr, $gen) $tlog) -ne 0) {
       Get-Content $tlog -Tail 15 | ForEach-Object { Write-Host "    $_" }; throw "translation failed (log: $tlog)" }
     Get-Content $tlog -Tail 1 | ForEach-Object { Write-Host "    $_" }
     Write-Host "  3/3  building gba.dll (big games take several minutes)"

@@ -12,12 +12,17 @@ DLSS/**
 gc2pc/Ports/
 gc2pc/build/
 gc2pc/GBA/
-gc2pc/TexturePacks/
+gc2pc/TexturePacks/**
+!gc2pc/TexturePacks/Put texture packs here.txt
 gc2pc/dlss_pack/
 gc2pc/dlss_setup/
 gc2pc/Play - *.bat
 gc2pc/GameCubeMenu*
 gc2pc/launcher.cfg
+gc2pc/controllers.ini
+gc2pc/retroachievements.ini
+gc2pc/MemoryCards/
+gc2pc/memorycards.ini
 gc2pc/sram.bin
 # disc images, ROMs, saves, BIOS dumps
 *.iso

@@ -363,6 +363,7 @@ static void g_rs_new_fwd() { g_rs_new = true; }
 static int rk_on() { static int t = -1; if (t < 0) t = getenv("GC2PC_NO_RAWKEEP") == NULL; return t; }
 static int g_rk_lost = 1;          /* boundaries unknown (start, after a raw draw or an unknown byte) until the next same-context GX call */
 static int g_rk_state = 0;         /* 0 at a boundary, 1 fixed-size command, 2 XF header, 3 XF data */
+static int g_raw_open = 0;         /* T99z94 gc2pc_drainsafe: raw bytes went to the renderer with their boundaries unknown since the last GX call */
 static u32 g_rk_need = 0;
 static uint8_t g_rk_buf[5 + 4 * 4096]; static u32 g_rk_n = 0;
 static unsigned g_rk_frames = 0;   /* frame ends seen while a command was held */
@@ -378,7 +379,7 @@ static void rk_flush() {   /* hand over what is held (complete, or given up on) 
     for (u32 i = 0; i < g_rk_n; i++) rk_emit(g_rk_buf[i]);
     g_rk_n = 0; g_rk_state = 0; g_rk_need = 0; g_rk_frames = 0;
 }
-static void rk_lose() { rk_flush(); if (!g_rk_lost) g_rk_lostn++; g_rk_lost = 1; }
+static void rk_lose() { rk_flush(); if (!g_rk_lost) g_rk_lostn++; g_rk_lost = 1; g_raw_open = 1; }
 static void rk_byte(uint8_t b) {   /* one raw byte through the command parser (only while boundaries are known) */
     if (g_rk_state == 0) {
         switch (b) {
@@ -404,7 +405,7 @@ static void rk_byte(uint8_t b) {   /* one raw byte through the command parser (o
 /* a GX call by the game itself (same thread, same interrupt level as its drawing): on the console it falls between commands */
 static void rk_gx_call() {
     if (g_rk_state) { g_rk_held_at_call++; static unsigned nl; if (nl++ < 3) fprintf(stderr, "[gx] T99w: GX call %s came in the middle of a GPU command the game writes itself (%u of its bytes so far): the command is kept whole and goes to the renderer after it\n", g_last_gx ? g_last_gx : "?", g_rk_n); return; }
-    g_rk_lost = 0;
+    g_rk_lost = 0; g_raw_open = 0;
 }
 /* frame end: a command still held after two frame ends is given up on (handed over as it is; boundaries unknown until the next call) */
 static void rk_frame_end() {
@@ -459,13 +460,14 @@ extern "C" void gx_wgpipe_write(int width, uint64_t v) {
     { static int dbg = -1; static unsigned k, lo, hi = 0xffffffffu; if (dbg < 0) { const char* e = getenv("GC2PC_RAWLOG"); dbg = e != NULL; if (e && strchr(e, ',')) { lo = (unsigned)atoi(e); hi = (unsigned)atoi(strchr(e, ',') + 1); } }   /* raw FIFO writes outside draws; GC2PC_RAWLOG=lo,hi limits it to those frames */
       if (dbg && k < 20000 && (unsigned)g_heartbeat >= lo && (unsigned)g_heartbeat <= hi) { k++; fprintf(stderr, "[raw] %ld %d %llx\n", (long)g_heartbeat, width, (unsigned long long)v); } }
     if (rk_on() && (!g_rk_lost || g_rk_state)) {   /* T99w: command boundaries are known: keep each command whole */
-        for (int i = width - 1; i >= 0; i--) { if (g_rk_lost && !g_rk_state) { rk_emit((uint8_t)(v >> (8 * i))); continue; } rk_byte((uint8_t)(v >> (8 * i))); }
+        for (int i = width - 1; i >= 0; i--) { if (g_rk_lost && !g_rk_state) { g_raw_open = 1; rk_emit((uint8_t)(v >> (8 * i))); continue; } rk_byte((uint8_t)(v >> (8 * i))); }
         return;
     }
 #ifdef TTYD_MOCK_GX
     static unsigned long n; ++n; (void)width; (void)v;
     { static int dbg = -1; if (dbg < 0) dbg = getenv("GC2PC_WGDBG2") != NULL; if (dbg && n % 1 == 0) { static unsigned long k; if (k++ < 200000) fprintf(stderr, "[wg2] %d %llx\n", width, (unsigned long long)v); } }
 #else
+    g_raw_open = 1;   /* T99z94: boundaries not tracked (GC2PC_NO_RAWKEEP) */
     switch (width) {
     case 1: aurora::gx::fifo::write_u8((uint8_t)v); break;
     case 2: aurora::gx::fifo::write_u16((uint16_t)v); break;
@@ -682,7 +684,8 @@ static u32 tlut_slot_of_name(u32 name) {   /* the renderer slot a texture's TLUT
 }
 extern "C" u32 hle_call_guest_ret(Ctx* c, u32 fn, u32 a0);
 HLE(GXSetTlutRegionCallback) { u32 old = g_tlut_cb; g_tlut_cb = ARG(0); RET(old); }
-extern "C" void hle_gx_prog_reset(void) { g_tlut_cb = 0; }   /* T99z17: a program switch drops the old program's callback */
+static void pan43_reset();   /* T99z94 gc2pc_pan43prog (below) */
+extern "C" void hle_gx_prog_reset(void) { g_tlut_cb = 0; pan43_reset(); }   /* T99z17: a program switch drops the old program's callback */
 /* T99z20 gc2pc_hdnocopy: texture-pack replacements are matched by a hash of the texture's memory.  The memory of one of the game's
  * own EFB copies (a screen capture used for a fade or a transition) does not hold the copied picture - the copy lives on the GPU and
  * the RAM keeps whatever was there before, e.g. a boot logo the game has since freed - so its hash could match the pack's picture of
@@ -1382,6 +1385,16 @@ extern "C" void gc2pc_raw_proj(float* p, int type) {
 static bool ortho_kept();   /* T99z85 (after the render-to-texture cameras) */
 static u64 g_cur_osig = 0;
 static bool g_pan43 = false;   /* T99z89 gc2pc_pan43 (HLE(VIConfigurePan)) */
+/* T99z94 gc2pc_pan43prog (Zelda Collector's Edition: Ocarina of Time and Majora's Mask stuck at 4:3 at 48:9 after a NES game had
+ * run).  gc2pc_pan43 is decided once per run, but the Collector's Edition switches programs in place: the NES emulator's pan left
+ * every later program (the menu, the N64 games) at 4:3.  A program switch now starts it afresh: the new program is shown at 4:3 only
+ * if it uses such a pan itself.  GC2PC_NO_PAN43PROG=1: kept for the whole run, as T99z89. */
+static void pan43_reset() {
+    static int off = -1; if (off < 0) off = getenv("GC2PC_NO_PAN43PROG") != NULL;
+    if (off || !g_pan43) return;
+    g_pan43 = false; g_papplied = -1;
+    fprintf(stderr, "[vi] T99z94 gc2pc_pan43prog: program switch: the next program is not held at 4:3 unless it shows a small part of its frame itself\n");
+}
 static int proj_want_raw() { if (g_pan43 && g_portho && g_gx_xscale != 1.0f) return 1;   /* T99z89 */
     if ((g_sc_boxoff || g_sc_origin) && g_gx_xscale != 1.0f) return g_portho ? 1 : 2;   /* T97: an offset offscreen pass keeps the console's shape, 2D and 3D */
     return g_portho && g_gx_xscale != 1.0f && (!g_vp_full || g_sc_partial || copy_sampled() || ortho_kept()) ? 1 : 0; }   /* T99z85: + a kept 2D capture camera */   /* T86: g_sc_partial - 2D drawn inside an offscreen pass's box is part of the capture, not screen UI */
@@ -1476,6 +1489,21 @@ static void rtt_apply(const u64* sig, int n, bool shown);
 static void rtt_end_pass(bool shown, bool fullcopy = false) {   /* GXCopyTex (shown = false) / GXCopyDisp (true): what the pass's cameras were used for */
     if (shown) g_pass_okept = g_pass_other = false;   /* T99z85 */
     if (g_rtt_ndef) { rtt_apply(g_rtt_def, g_rtt_ndef, shown); g_rtt_ndef = 0; }
+    /* T99z94 gc2pc_fullkeep (Shadow the Hedgehog at 48:9: the whole game picture stretched four times as wide, Shadow flattened).
+     * Its 3D camera has an unusual shape (aspect 1.136), so T65 decides from its passes whether it is a shadow/light-map camera: every
+     * frame its scene pass ends in a copy of the whole EFB that leaves the EFB as it is (a grab for its blur/glow effects), and the
+     * effects and the HUD are then drawn on top of that same picture before the display copy.  Something drawn after a whole-EFB copy
+     * made T99z44 count the pass as texture work, so the scene camera was kept at the console's shape and the picture stretched.  A
+     * copy of the whole EFB that does not clear it keeps the scene on the screen: its 3D cameras count as shown at once (2D cameras
+     * are left to gc2pc_orthoshown).  GC2PC_NO_FULLKEEP=1: as before. */
+    { static int off = -1; if (off < 0) off = getenv("GC2PC_NO_FULLKEEP") != NULL;
+      if (!shown && fullcopy && g_copy_noclear && !off && g_pass_n) {
+          int k = 0, n3 = 0; u64 s3[16];
+          for (int i = 0; i < g_pass_n; i++) { auto it = g_rtt.find(g_pass_sig[i]);
+              if (it != g_rtt.end() && !it->second.ortho) s3[n3++] = g_pass_sig[i]; else g_pass_sig[k++] = g_pass_sig[i]; }
+          if (n3) { static unsigned nl; if (nl++ < 2) fprintf(stderr, "[ws] T99z94 gc2pc_fullkeep: a copy of the whole EFB that keeps it ends a pass: its 3D cameras draw the shown picture\n");
+              rtt_apply(s3, n3, true); }
+          g_pass_n = k; } }
     { static int off = -1; if (off < 0) off = getenv("GC2PC_NO_RTTSHOWNCOPY") != NULL;
       if (!shown && fullcopy && !off && g_pass_n) {
           memcpy(g_rtt_def, g_pass_sig, sizeof(u64) * (size_t)g_pass_n); g_rtt_ndef = g_pass_n; g_pass_n = 0; capsq_reset();
@@ -4232,8 +4260,24 @@ extern "C" void gx_sync_drain(void) {
         fprintf(stderr, "[gpu] T99z92 gc2pc_syncdrain: the renderer finishes reading the game's memory before the game is told the GPU reached a token, draw-done or breakpoint%s\n", off ? " (off: GC2PC_NO_SYNCDRAIN)" : ""); }
     if (off || g_in_begin || g_in_dl) return;
     if (!aurora::gfx::gc2pc_recording_active()) return;
+    /* T99z94 gc2pc_drainsafe (Mario Power Tennis: black boot logos, squashed players, flashing shadows; the renderer log full of
+     * "needs 4 more bytes, 0 left in its command list" and "unknown opcode").  The catch-up could come while the game was writing a
+     * GPU command itself, byte by byte (a BP register write is 0x61 and then 4 bytes): the renderer was handed the stream up to
+     * the middle of that command, so the command was cut in two, both halves were read as garbage and the rest of each command list
+     * was skipped.  The GXFlush before it also put the host's pending GX state in between the game's own register writes, in a
+     * different order than the console sends them.  Now the catch-up (GXFlush and drain, as T99z92) only happens while the stream
+     * ends at a command boundary: not while the game's raw bytes went to the renderer with their boundaries unknown since its last
+     * GX call (its own draws, unknown bytes).  Then the game is told as before, without the catch-up.  GC2PC_NO_DRAINSAFE=1: as
+     * T99z92 (GXFlush and drain at every such point). */
+    static int unsafe_ok = -1; if (unsafe_ok < 0) unsafe_ok = getenv("GC2PC_NO_DRAINSAFE") != NULL;
+    if (!unsafe_ok && g_rk_state == 0 && g_raw_open) {
+        static unsigned long long nskip = 0;
+        if (nskip++ == 0) fprintf(stderr, "[gpu] T99z94 gc2pc_drainsafe: the game is writing GPU commands itself with their boundaries unknown: the renderer is not caught up in the middle of them\n");
+        return;
+    }
     static unsigned long long n = 0, ns = 0; const unsigned long long t0 = gc2pc_now_ns();
-    GXFlush(); aurora::gx::fifo::drain();
+    GXFlush();
+    aurora::gx::fifo::drain();
     ns += gc2pc_now_ns() - t0; n++;
     if ((n & 0x3fff) == 0) fprintf(stderr, "[gpu] T99z92: %llu catch-ups so far, %.2f ms waited on average\n", n, (double)ns / (double)n / 1e6);
 }

@@ -7,11 +7,14 @@ You bring your own games and BIOS files. **Nothing from Nintendo or from any gam
 
 **USA versions only.** gc2pc works with the USA (NTSC-U) releases of GameCube games, whose game ID has `E` as its fourth letter (for example `GALE01`), and with USA Game Boy, Game Boy Color and Game Boy Advance games. European (PAL) and Japanese versions are not supported yet.
 
-Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
+Current version: **3.1.1** · Windows 10/11 (64-bit) · early test build
+
+This is a passion project that I've wanted as a reality for most of my adult life. The Gamecube has always been my favorite console and I've always wanted to play my games on pc. I've been working with Claude for months on making a universal re-compiler for every game on the system, but I'm also the only one who has been testing these games. Progress has been a little slow, but I feel like now it's at the point where other people can finally enjoy some of their childhood classics, but in a more modern experience. I work on this when I can and any feedback is appreciated. The more feedback, the sooner I can make this completely universal. I hope you enjoy!
 
 
 
 ## Contents
+- [Recent changes](#recent-changes)
 - [What you get](#what-you-get)
 - [What you need](#what-you-need)
 - [Setup](#setup)
@@ -20,6 +23,8 @@ Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
 - [BIOS files](#bios-files)
 - [Game Boy games](#game-boy-games)
 - [In-game settings and controls](#in-game-settings-and-controls)
+- [Controllers and DualSense](#controllers-and-dualsense)
+- [RetroAchievements](#retroachievements)
 - [Texture packs](#texture-packs)
 - [Saves and memory cards (from Dolphin)](#saves-and-memory-cards-from-dolphin)
 - [DLSS setup (optional)](#dlss-setup-optional)
@@ -28,11 +33,32 @@ Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
 - [Reporting a problem](#reporting-a-problem)
 - [Credits and licences](#credits-and-licences)
 
+## Recent changes
+**3.1.1**
+- **RetroAchievements:** earn achievements in your GameCube games (Casual mode). See [RetroAchievements](#retroachievements).
+- **Controllers page:** choose who is player 1-4, calibrate your sticks, and set a PlayStation controller light colour for every game
+  or for each game. There are now 17 colours, including purple. See [Controllers and DualSense](#controllers-and-dualsense).
+- **DualSense adaptive triggers:** L2 and R2 push back before the full press, like the click at the bottom of a GameCube trigger,
+  and can rumble when the game rumbles.
+- **Plug-and-play controllers:** the controller you press in the GameCube Menu becomes player 1, and the Controllers window
+  finds every connected controller by itself.
+- **Create memory cards:** make a new, empty memory card and insert it into slot A or slot B for every game, like on a console.
+- **Game Boy games:** more of each game is converted ahead of time, including code that a game copies into memory, so fewer games
+  go to a black screen. If a game still reaches a part that wasn't converted, the Game Boy Player says so on the screen.
+  Converting the game again adds that part.
+- **Game Boy Player:** fixed the "Game Boy Player is not attached" message followed by a crash.
+- **Texture packs:** the package now has a `gc2pc\TexturePacks` folder.
+- **Game fixes:** Shadow the Hedgehog is no longer stretched at 48:9. Ocarina of Time and Majora's Mask in Zelda: Collector's
+  Edition are no longer stuck at 4:3. Mario Power Tennis's black boot graphics, squashed players and flashing shadows are fixed.
+
+**Convert your games again after updating** (Game Boy games too) so they get these changes.
+
 ## What you get
 - **Native Windows versions of your GameCube games.** Each converted game has its own `.exe` and its own settings and save folder.
 - **Widescreen, up to 48:9 (triple monitors).** The view is widened and the HUD stays in the 4:3 middle.
 - **Any resolution and refresh rate**, plus frame generation, HD texture packs and an FPS counter.
-- **Keyboard or controller**, with button mapping and player assignment.
+- **Keyboard or controller**, with button mapping, player assignment, stick calibration and DualSense adaptive triggers.
+- **RetroAchievements** in Casual mode.
 - **An in-game menu (F1)** you can open at any time.
 - **The GameCube Menu.** It is the console's own start-up menu, made from your BIOS, used as a launcher with disc art for your games.
 - **Game Boy, Game Boy Color and Game Boy Advance games** through the Game Boy Player.
@@ -45,11 +71,11 @@ Current version: **3.1.0** · Windows 10/11 (64-bit) · early test build
 - **BIOS files (optional):** your own dumps, for the GameCube Menu and Game Boy games. See [BIOS files](#bios-files).
 
 ## Setup
-1. **Get gc2pc.** Download `gc2pc_portable_3.1.0.zip` from the [Releases](../../releases) page and unzip it anywhere, such as `C:\Games\gc2pc`.
+1. **Get gc2pc.** Download `gc2pc_portable_3.1.1.zip` from the [Releases](../../releases) page and unzip it anywhere, such as `C:\Games\gc2pc`.
    Don't download the repository's "Code" zip. Use the release.
 2. **Keep the folder layout.** The folders must stay next to each other:
    ```
-   gc2pc_portable_3.1.0\
+   gc2pc_portable_3.1.1\
      BIOS\GameCube  BIOS\GBA  BIOS\GBC  BIOS\GB   your BIOS files (each folder has a note saying which file goes there)
      Roms\GC  Roms\GBA  Roms\GBC  Roms\GB         your games
      DLSS\                                         optional: your neural-rendering files (see DLSS setup)
@@ -131,6 +157,9 @@ GameCube games themselves don't need a BIOS file.
 - **Play.** In **Games**, put the cursor on the Game Boy Player disc and press **Y** to open the Game Boy lists.
   **A** puts a cartridge in and **Start** plays it.
   In the Player, **Z > Change Game Pak** goes back to the list.
+- **"This part of the game isn't converted yet":** a few parts of a game can only be found while it is played. When a game reaches
+  one, the Player shows this message instead of a black screen and notes the place in `learned.txt` in the game's folder.
+  Convert the game again (**Launcher Settings > Game Boy games > Convert**) and that part is added.
 
 ## In-game settings and controls
 **F1** (or **L1** on a controller) opens the settings menu at any time:
@@ -157,6 +186,50 @@ GameCube games themselves don't need a BIOS file.
 **Frame generation** (F1 > Frame generation) makes an extra frame between each two of the game's.
 It needs a display refresh rate at least twice the game's frame rate, for example 120 Hz for a 60 fps game.
 
+## Controllers and DualSense
+Controllers are plug and play: Xbox, PlayStation, Switch Pro and other controllers work without Steam or extra drivers.
+
+**The Controllers page:** in the launcher, click **Controllers**. In the GameCube Menu, open **Launcher Settings > Controllers...**.
+The launcher's window finds the controllers that are plugged in when it opens. Plug one in later, then press **Refresh**.
+- **Players 1-4:** **Auto** makes the controller you used last player 1. You can also choose a controller for each player.
+  In the GameCube Menu, pressing a button on any controller makes it player 1.
+- **Calibrate sticks:** let go of both sticks, then roll them around their edges a few times. This fixes sticks that don't reach
+  the edge or drift.
+- **Light colour (PS4 and PS5 controllers):** a default colour, and a colour for each game, for example green for Luigi's Mansion.
+
+**DualSense (PS5) adaptive triggers:**
+- **Trigger click:** L2 and R2 push back from early in the pull until near the bottom, then give way where the full press counts.
+  This works like the click at the bottom of a GameCube trigger. Change it in **F1 > DualSense trigger click**:
+  Off / Light / Medium / Strong.
+  Some games use a light half-press, such as FLUDD in Super Mario Sunshine or drifting in Mario Kart. For those, you may prefer Off.
+- **Rumble in triggers:** when the game rumbles, a trigger you're holding vibrates too. Turn it off in
+  **F1 > DualSense rumble in triggers**.
+- The effects stop while the F1 menu is open and when the game closes.
+- If Steam is running, turn Steam Input off for the DualSense, or Steam takes over the controller.
+- Convert your games again to get these features.
+
+## RetroAchievements
+[RetroAchievements](https://retroachievements.org) is a free community website that adds achievements to classic games. You earn
+them while you play, and they show on your profile there. gc2pc uses RetroAchievements' own library, and it plays in
+**Casual mode** only. Hardcore mode isn't available in gc2pc.
+
+**How to add it**
+1. **Make a free account** at [retroachievements.org](https://retroachievements.org).
+2. **Sign in from gc2pc.** In the launcher, click **RetroAchievements**, or in the GameCube Menu open
+   **Launcher Settings > RetroAchievements...**. Enter your user name and password.
+   gc2pc keeps only your user name and a sign-in token, in `gc2pc\retroachievements.ini`. Your password is never saved.
+   Don't share that file. **Sign out** is in the same window.
+3. **Convert your games again** if you converted them before version 3.1.1.
+4. **Play.** When a game that has achievements starts, a pop-up shows how many you have. Unlocked achievements pop up in the
+   bottom-right corner.
+
+**In a game:** **F1 > RetroAchievements** lists the game's achievements and your progress. You can also turn the pop-ups off there,
+or turn RetroAchievements off (from the game's next start).
+
+**If a game says "Unknown game":** RetroAchievements doesn't recognise that copy of the game. The game's log
+(`gc2pc\Ports\<game>\<Game>.log`) shows its disc hash on a line starting with `[ra]`. Compare it with the hashes on the game's
+page at retroachievements.org.
+
 ## Texture packs
 gc2pc uses HD texture packs made for Dolphin, unchanged.
 1. **Get a pack for the USA version of your game.** Its files are named like `tex1_128x128_<numbers>_14.png`, as PNG or DDS. Packs made for European or Japanese versions don't match.
@@ -176,6 +249,13 @@ Each converted game keeps its saves as Dolphin-style `.gci` files in `gc2pc\Port
 3. Start the game. The save is on its memory card.
 
 To use a gc2pc save in Dolphin, copy the `.gci` file the other way and use **Import** in Dolphin's Memory Card Manager.
+
+**Creating a memory card**
+1. In the GameCube Menu, open **Launcher Settings > Memory cards... > Create a memory card**. In the launcher, use the
+   **Memory cards** window.
+2. gc2pc makes an empty 2043-block card, `gc2pc\MemoryCards\Memory Card 1.raw`, in Dolphin's card format.
+3. Choose where to insert it: **Slot A**, **Slot B** or **Neither**. A card in a slot is used by every game, as on a console.
+   With no card in slot A, each game keeps its saves in its own `saves` folder.
 
 **A whole Dolphin memory card**
 1. In the GameCube Menu, open **Launcher Settings > Memory card in slot B** and choose your Dolphin card image, for example `MemoryCardA.USA.raw` from the `GC` folder in Dolphin's user folder. A folder of `.gci` saves works too.
@@ -221,9 +301,9 @@ Without them everything else works, including DLSS anti-aliasing and upscaling. 
 These results come from the developer's own testing. Your results may differ.
 The **48:9** column shows how well widescreen up to triple monitors works: **Yes**, **Partial** or **No**.
 
-97 games tested: **20** fully working, **60** playable, with known issues, **17** partly working.
+97 games tested: **23** fully working, **64** playable, with known issues, **10** partly working.
 
-### Fully working (20)
+### Fully working (23)
 No known problems in the developer's tests.
 
 | Game | ID | 48:9 |
@@ -236,48 +316,56 @@ No known problems in the developer's tests.
 | Disney-Pixar The Incredibles | `GICE78` | Yes |
 | Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
-| Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes |
+| Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | Yes |
 | Pac-Man World Rally (USA) | `G89EAF` | Yes |
 | Pikmin 2 | `GPVE01` | Yes |
 | Rampage - Total Destruction | `GXNE5D` | Yes |
+| Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes |
 | Sonic Riders | `GXEE8P` | Yes |
 | Soulcalibur II | `GRSEAF` | Yes |
 | Spyro - Enter the Dragonfly | `GS8E7D` | Yes |
+| Super Smash Bros. Melee (v1.02) | `GALE01` | Yes |
+| Swingerz Golf | `GWGE4F` | Yes |
 | Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
 | Viewtiful Joe | `GVJE08` | Yes |
 | WarioWare, Inc. - Mega Party Game$! | `GZWE01` | Partial |
 | Worms 3D | `GWMP8P` | Yes |
 | Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
-### Playable, with known issues (60)
+### Playable, with known issues (64)
 You can play these; the notes say what is still wrong.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
 | Animal Crossing | `GAFE01` | Partial | Widescreen pop-in fix doesn't work |
 | Backyard Sports - Baseball 2007 | `GA7E70` | Partial | Character image isn't displayed in ui that shows character info when in gameplay. |
-| Billy Hatcher and the Giant Egg | `GEZE8P` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Levels are locked to 30fps instead of 60fps. Framerate drops in level. Graphics popin just passed the 4:3 area when playing in 48:9. |
+| Beach Spikers - Virtua Beach Volleyball | `GBSE8P` | Yes | Some shadow pop-ins. Widescreen pop-in fix not working |
+| Billy Hatcher and the Giant Egg | `GEZE8P` | Yes | Widescreen pop-in fix doesn't work |
+| Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Game crashed when loading gameplay. |
+| Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Framerate drops in levels. Widescreen pop-in fix not working. |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
 | Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
 | Digimon Rumble Arena 2 | `GD6EB2` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Digimon World 4 | `GDJEB2` | Partial | Character models don't fit in the menu when in 48:9. Audio music clips in the main menu. |
+| Digimon World 4 | `GDJEB2` | Partial | Character models don't fit in the menu when in 48:9. |
 | Dragon Ball Z - Budokai 2 | `GZ3E70` | Yes | Some UI elements are stretched out in 48:9. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
-| F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. No longer reaches gameplay. |
+| F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
-| Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some games will randomly crash or experience poor audio |
+| Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some Game Boy games have poor audio. If a game reaches a part that was not converted yet, the Player says so on the screen; converting the game again adds that part. |
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Takes much longer to finish booting. Graphics popin just passed the 4:3 area when playing in 48:9. |
+| Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
+| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | Some graphics are incorrect in LoZ and AoL. |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
 | LEGO Star Wars II - The Original Trilogy | `GL7E64` | Yes | Widescreen pop-in fix does not work |
-| Madagascar | `GGZE52` | Partial | Weird blurry graphics with a vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
+| Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
+| Madagascar | `GGZE52` | Partial | A vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
+| Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes | Missing or incorrect graphics. |
 | Mario Kart - Double Dash!! | `GM4E01` | Yes | Widescreen pop-in fix not working |
 | Mario Party 4 (USA) (v1.01) | `GMPE01` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Character models are squished during intro to a match. Shadows of objects are flashing during gameplay. |
+| Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Score display is darker than it should be. |
 | Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
 | Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
 | Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
@@ -295,8 +383,8 @@ You can play these; the notes say what is still wrong.
 | Pokemon Colosseum | `GC6E01` | Yes | Some pokemon models like Sharpedo are weirdly textured. |
 | Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. |
+| Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | Yes | Framerate is a bit lower than it should be. |
 | Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
-| Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | Graphics slowly load in on main menu and gameplay. |
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
 | Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
 | Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
@@ -307,7 +395,6 @@ You can play these; the notes say what is still wrong.
 | Super Mario Sunshine | `GMSE01` | Yes | Reflections on the water aren't quite right. Widescreen pop-in fix stops working as well after picking up FLUDD - Other characters will pop-in after getting FLUDD. |
 | Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9. Widescreen pop-in fix not working. |
 | Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
-| Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | Crashed after about 1 match in classic mode. |
 | Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
 | The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
@@ -315,27 +402,20 @@ You can play these; the notes say what is still wrong.
 | Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
 | Wario World (USA) | `GWWE01` | Yes | In gameplay, the shadow is located too far away. |
 
-### Partly working (17)
+### Partly working (10)
 Boots, but with serious problems.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
-| Beach Spikers - Virtua Beach Volleyball | `GBSE8P` | Yes | Many graphical errors on main menu. In gameplay, the camera is stuck andI can't see anything happening. |
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
-| Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Boot video shows on middle and right monitor in 48:9. Main menu is only showing some text. Game crashed when loading gameplay. |
-| FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the language. |
+| FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the going into gameplay. Glitchy graphics on ea logo boot. |
 | Fight Night Round 2 | `GEYE69` | No | Glitchy graphics on boot logos. Graphics missing in the main menu. When selecting "Fight Now" the game showed a black screen and shot up to 120fps before crashing. |
 | Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
-| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | LoZ graphics are wrong. AoZ graphics are wrong. Ocarina of time displayed the save file screen but crashed when I hit continue without saving. |
-| Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
 | Mario Party 5 (USA) | `GP5E01` | No | Can't progress past the opening of the main menu. Main menu looks small. No text on the speech bubble of the main menu. |
 | NBA Street V3 | `G3VE69` | Partial | Graphical glitches throughout the game. Audio stutters throughout the game. Crashed at the start of gameplay. |
 | Need for Speed - Hot Pursuit 2 | `GH2E69` | Partial | Graphical errors on boot videos and main menu. Crashed when it finished loading gameplay. |
-| Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | No | Freezes shortly after booting. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
-| Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | No | No graphics, just a black screen. |
-| Swingerz Golf | `GWGE4F` | Yes | Can no longer get into main menu. |
 | Tony Hawk's Pro Skater 3 | `GT3E52` | Yes | Music stutters in gameplay. Green bar at the top of boot videos. Weird shadows in some levels. |
 
 ## Still in progress

@@ -150,6 +150,10 @@ if ($script:toolsOk) {
   $btnCards = New-Btn "Memory cards" $false
   $btnUniversal.Add_Click({ Show-UniversalSettings (Selected) })
   $btnCards.Add_Click({ Show-MemoryCards (Selected) })
+  $btnPads = New-Btn "Controllers" $false   # T99z97 gc2pc_pads
+  $btnPads.Add_Click({ Show-Controllers })
+  $btnRa = New-Btn "RetroAchievements" $false   # T99z98 gc2pc_retroach: sign in (Casual mode)
+  $btnRa.Add_Click({ Show-RetroAchievements })
 }
 
 $status = New-Object System.Windows.Forms.Label

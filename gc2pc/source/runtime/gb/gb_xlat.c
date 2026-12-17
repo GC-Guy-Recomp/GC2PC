@@ -8,16 +8,18 @@
 #include "gb_xlat.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static GbBlock* g_hash; static u32 g_hmask;
 static u32* g_ram_gen;                  /* per RAM block: the generations of its pages when it last matched (0 = unchecked) */
-static u32 g_missing = 0xffffffffu;
+static u32 g_missing = 0xffffffffu, g_missing_bank;
 static int g_ramany = -1;
 
 static u32 hash32(u32 k) { k ^= k >> 16; k *= 0x7feb352d; k ^= k >> 15; k *= 0x846ca68b; k ^= k >> 16; return k; }
 
 void gb_xlat_init(void) {
-    if (g_hash) return;
+    g_missing = 0xffffffffu;   /* T99z101: a new start (the Game Boy was switched off and on again) runs again */
+    if (g_hash) { memset(g_ram_gen, 0, ((size_t)gb_ram_block_count + 1) * sizeof *g_ram_gen); return; }
     u32 n = 1; while (n < (u32)gb_block_count * 2 + 16) n <<= 1;
     g_hash = calloc(n, sizeof *g_hash); g_hmask = n - 1;
     for (int i = 0; i < gb_block_count; i++) {
@@ -70,6 +72,27 @@ GbBlockFn gb_xlat_lookup(Gb* g) {
 }
 u32 gb_xlat_missing(void) { return g_missing; }
 
+/* T99z101 gc2pc_gbalearn: where the game stopped, for the next conversion (learned.txt in the cartridge's folder, read by
+ * Installer.ps1 with the discovery trace, in the trace's own lines): code in the cartridge or the BIOS: "E bank address"; code
+ * in RAM: "R address bytes" (from there) and "Q start bytes" (the RAM around it, which the converter searches for more code). */
+int gb_xlat_learn(Gb* g, char* out, int cap) {
+    if (g_missing == 0xffffffffu || cap < 2048) return 0;
+    const u32 bank = g_missing_bank, pc = g_missing & 0xffff;
+    if (bank < 0x10000u) return snprintf(out, (size_t)cap, "E %x %04x\n", bank, pc);
+    u32 lo = 0x8000, hi = 0xa000;
+    if (pc >= 0xff80) { lo = 0xff80; hi = 0xffff; } else if (pc >= 0xc000 && pc < 0xe000) { lo = 0xc000; hi = 0xe000; }
+    else if (pc >= 0xa000 && pc < 0xc000) { lo = 0xa000; hi = 0xc000; }
+    static const char hx[] = "0123456789abcdef";
+    int n = snprintf(out, (size_t)cap, "R %04x ", pc);
+    for (u32 a = pc; a < hi && a < pc + 96 && n + 4 < cap; a++) { const u8 b = gb_code(g, (u16)a); out[n++] = hx[b >> 4]; out[n++] = hx[b & 15]; }
+    out[n++] = '\n';
+    const u32 q0 = pc >= lo + 512 ? pc - 512 : lo, q1 = pc + 1024 < hi ? pc + 1024 : hi;
+    n += snprintf(out + n, (size_t)(cap - n), "Q %04x ", q0);
+    for (u32 a = q0; a < q1 && n + 4 < cap; a++) { const u8 b = gb_code(g, (u16)a); out[n++] = hx[b >> 4]; out[n++] = hx[b & 15]; }
+    out[n++] = '\n'; out[n] = 0;
+    return n;
+}
+
 /* T99z89 gc2pc_gbpace (GC2PC_NO_GBPACE=1: off): a halted CPU skips ahead only to the end of the time it was given.  gb_halt_skip
  * skipped up to 4096 events (up to about 0.4 s of the game's time) in one go, and gc2pc_gba_run counted its time from where the
  * game had got to, so the time skipped past the end was never given back: Pokemon Blue's intro and title screen (the CPU halted
@@ -86,8 +109,10 @@ int gb_xlat_run(Gb* g, s64 until) {
         }
         const GbBlockFn fn = gb_xlat_lookup(g);
         if (!fn) {
-            g_missing = gb_code_bank(g, g->pc) << 16 | g->pc;
-            fprintf(stderr, "[gbp] T99z85: the Game Boy game reached code the conversion did not find (bank %x, address %04x)\n", g_missing >> 16, g_missing & 0xffff);
+            g_missing_bank = gb_code_bank(g, g->pc);   /* T99z101: kept apart (RAM is 0x10000: it does not fit above the address) */
+            g_missing = g_missing_bank << 16 | g->pc;
+            if (g_missing_bank >= 0x10000u) fprintf(stderr, "[gbp] T99z85: the Game Boy game reached code the conversion did not find (RAM, address %04x)\n", g->pc);
+            else fprintf(stderr, "[gbp] T99z85: the Game Boy game reached code the conversion did not find (bank %x, address %04x)\n", g_missing_bank, g->pc);
             return -1;
         }
         g->brk = 0;

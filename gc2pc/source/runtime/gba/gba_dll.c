@@ -55,4 +55,5 @@ const uint8_t* gc2pc_gba_save(Gc2pcGba* g, uint32_t* size, int* changed) {
     if (changed) { *changed = g->c.save_dirty; g->c.save_dirty = 0; }
     return g->c.save;
 }
+int gc2pc_gba_learn(Gc2pcGba* g, char* out, int cap) { return g ? gba_xlat_learn(&g->c, out, cap) : 0; }
 void gc2pc_gba_close(Gc2pcGba* g) { if (!g) return; free(g->bios); free(g->rom); free(g); }

@@ -84,6 +84,7 @@ typedef struct Gba {
     void* user;
     /* the translated code's dispatcher (NULL in the interpreter) */
     void* xlat;
+    u32 xb;                         /* T99z101: the address the running RAM block started at (its code is position-independent) */
 } Gba;
 
 /* ---------------------------------------------------------------- flags and CPSR */

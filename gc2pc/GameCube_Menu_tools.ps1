@@ -196,6 +196,18 @@ function Set-MenuCfg($key, $value) {
   [System.IO.File]::WriteAllLines($cfg, [string[]]$lines.ToArray(), (New-Object System.Text.UTF8Encoding($false)))   # no byte-order mark: the menu reads it as plain text
 }
 
+# T99z99 gc2pc_cardslots: slot B for every game and the menu is memorycards.ini's slot_b= (launcher.cfg card_b= is kept in step)
+function Set-CardSlotB($value) {
+  $f = Join-Path $root "memorycards.ini"; $a = ""
+  if (Test-Path $f) { foreach ($l in [System.IO.File]::ReadAllLines($f)) { if ($l -like "slot_a=*") { $a = $l.Substring(7).Trim() } } }
+  if ($value -and $value -eq $a) { $a = "" }   # one card in one slot
+  $lines = @("; gc2pc: the memory cards in the console, for every converted game and the GameCube Menu (paths: the gc2pc folder or full paths).",
+             "; slot_a empty: slot A is each game's own saves folder.  slot_b empty: no card.  A game's own card_b= (its Memory cards window) wins for slot B.",
+             "slot_a=$a", "slot_b=$value")
+  [System.IO.File]::WriteAllLines($f, [string[]]$lines)
+  Set-MenuCfg "card_b" $value
+}
+
 # ------------------------------------------------------------------ game art from Wikipedia / Wikimedia Commons
 $script:UA = "gc2pc-GameCubeMenu/1.1 (local game launcher; box art lookup; https://github.com/)"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12   # Windows PowerShell 5.1: Wikipedia needs TLS 1.2
@@ -516,6 +528,12 @@ switch ($Action) {
     function SelectedAll { return @() }
     try { . (Join-Path $root "Launcher_tools.ps1"); Show-UniversalSettings $null } catch { Say "Universal settings could not open: $($_.Exception.Message)" }
   }
+  "RetroAchievements" {   # T99z98 gc2pc_retroach: the gc2pc launcher's sign-in window
+    $form = New-Object System.Windows.Forms.Form; Dark $form; $form.TopMost = $true
+    $list = [pscustomobject]@{ BackColor = [System.Drawing.Color]::FromArgb(34, 34, 40) }
+    function SelectedAll { return @() }
+    try { . (Join-Path $root "Launcher_tools.ps1"); Show-RetroAchievements } catch { Say "RetroAchievements could not open: $($_.Exception.Message)" }
+  }
   "TexturePacks" { $t = Join-Path $root "TexturePacks"; New-Item -ItemType Directory -Force $t | Out-Null; Start-Process explorer.exe "`"$t`"" }
   "DownloadArt" { Download-Art }
   "DownloadArtAll" {   # T99z83: the Games list's UI options (Z): every GameCube game's art, then every Game Boy game's box art
@@ -524,9 +542,9 @@ switch ($Action) {
   }
   "CardImage" {
     $p = Pick-File "Insert a memory card into slot B" "Memory card images (*.raw;*.gcp;*.mci)|*.raw;*.gcp;*.mci|All files (*.*)|*.*" (Join-Path $env:APPDATA "Dolphin Emulator\GC")
-    if ($p) { Set-MenuCfg "card_b" $p }
+    if ($p) { Set-CardSlotB $p }   # T99z99
   }
-  "CardFolder" { $p = Pick-Folder "Choose a folder of .gci saves for slot B"; if ($p) { Set-MenuCfg "card_b" $p } }
+  "CardFolder" { $p = Pick-Folder "Choose a folder of .gci saves for slot B"; if ($p) { Set-CardSlotB $p } }   # T99z99
   "MakeMenu" {
     $p = Pick-File "Choose your GameCube BIOS file (a dump of your console's boot ROM, 2 MB)" "GameCube BIOS (*.bin)|*.bin|All files (*.*)|*.*" (Join-Path (Split-Path $root -Parent) "BIOS")
     if ($p) { Start-Process powershell -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $root 'Installer.ps1')`"", "-Menu", "`"$p`"") | Out-Null }

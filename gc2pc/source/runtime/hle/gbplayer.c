@@ -87,8 +87,15 @@ static void gbp_update(void) {
     if (g_gbp.snd_due) g_gbp.events |= EV_SOUND;
 }
 /* Called at each scheduler event poll: raises the stream events that are due. */
+/* T99z100 gc2pc_gbpswitch (GC2PC_NO_GBPSWITCH=1: off): "it boots, says the Game Boy Player is not attached, then crashes"
+ * (OSPanic TGbpSystem.cpp:575 Exit by DVD_FATAL_ERROR, a second after the Game Boy started).  Since T99z91 the scheduler also
+ * polls events when a thread blocks and another one takes over (gc2pc_switchpoll); the Player's stream interrupts then ran
+ * inside a thread's switch, in the middle of the disc's own driver work, and the disc took the add-on as gone and stopped it.
+ * The streams now run only from the other polls (as before T99z91); the switch-time poll still delivers everything else. */
+int g_gbp_switchpoll;
 void hle_gbp_poll(Ctx* c) {
     if (!g_gbp.running) return;
+    { static int off = -1; if (off < 0) off = getenv("GC2PC_NO_GBPSWITCH") != NULL; if (g_gbp_switchpoll && !off) return; }
     const u64 now = gbp_now();
     /* sound: 4096 blocks a second (each = 8 periods of the Game Boy's 32768 Hz sound output per channel) */
     const u64 pic = (u64)(TB_US * 1000000.0 / 59.7275 / 40.0), snd = (u64)(TB_US * 1000000.0 / 4096.0);

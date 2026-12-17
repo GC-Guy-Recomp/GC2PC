@@ -87,6 +87,51 @@ void gba_disc_store(Gba* c, u32 a, u32 v, int n) {
     else { run_flush(); run_dst = a; run_src = src; run_len = (u32)n; }
 }
 
+/* T99z101: code kept compressed in the cartridge.  Every place that holds a valid LZ77 stream (the BIOS's format, type 0x10)
+ * whose unpacked bytes look like code (several ARM or Thumb function starts and returns) is written as a Z line; the translator
+ * unpacks it and converts the code in it as RAM code (it runs wherever the game unpacks it). */
+static u8 lzbuf[0x40000];
+static int lz_unpack(const u8* rom, u32 rn, u32 o, u32* outn) {
+    if (o + 4 > rn || rom[o] != 0x10) return 0;
+    const u32 size = rom[o + 1] | rom[o + 2] << 8 | (u32)rom[o + 3] << 16;
+    if (size < 0x80 || size > sizeof lzbuf) return 0;
+    u32 p = o + 4, n = 0;
+    while (n < size) {
+        if (p >= rn) return 0;
+        const u8 fl = rom[p++];
+        for (int k = 0; k < 8 && n < size; k++) {
+            if (fl & (0x80 >> k)) {
+                if (p + 1 >= rn) return 0;
+                const u32 ln = (rom[p] >> 4) + 3u, d = (((rom[p] & 15u) << 8) | rom[p + 1]) + 1u; p += 2;
+                if (d > n) return 0;
+                for (u32 i = 0; i < ln && n < size; i++, n++) lzbuf[n] = lzbuf[n - d];
+            } else { if (p >= rn) return 0; lzbuf[n++] = rom[p++]; }
+        }
+    }
+    *outn = size; return 1;
+}
+static void lz_scan(const u8* rom, u32 rn, FILE* out) {
+    int found = 0;
+    for (u32 o = 0; o + 4 <= rn; o += 4) {
+        u32 n;
+        if (rom[o] != 0x10 || !lz_unpack(rom, rn, o, &n)) continue;
+        int arm_in = 0, arm_out = 0, th_in = 0, th_out = 0;
+        for (u32 i = 0; i + 4 <= n; i += 4) {
+            const u32 w = lzbuf[i] | lzbuf[i + 1] << 8 | lzbuf[i + 2] << 16 | (u32)lzbuf[i + 3] << 24;
+            if ((w & 0xffff4000u) == 0xe92d4000u) arm_in++;
+            if (w == 0xe12fff1eu || (w & 0xffff8000u) == 0xe8bd8000u) arm_out++;
+        }
+        for (u32 i = 0; i + 2 <= n; i += 2) {
+            if (lzbuf[i + 1] == 0xb5) th_in++;
+            if (lzbuf[i + 1] == 0xbd || (lzbuf[i] == 0x70 && lzbuf[i + 1] == 0x47)) th_out++;
+        }
+        if ((arm_in >= 2 && arm_out >= 2) || (th_in >= 4 && th_out >= 4 && th_in * 64 >= (int)n / 8)) {
+            fprintf(out, "Z %08x %x\n", 0x08000000u + o, n); found++;
+        }
+    }
+    fprintf(stderr, "gba_discover: %d packed blocks of code in the cartridge\n", found);
+}
+
 static u8* load(const char* p, u32* n) {
     FILE* f = fopen(p, "rb"); if (!f) return NULL;
     fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
@@ -129,6 +174,7 @@ int main(int argc, char** argv) {
                 pass >= 3 ? " (empty save)" : "", frames, tr.n, tr.nram, ncopies);
     }
     for (int i = 0; i < ncopies; i++) fprintf(tr.out, "C %08x %08x %x\n", copies[i].dst, copies[i].src, copies[i].len);
+    { const char* e = getenv("GC2PC_NO_GBAANYRAM"); if (!(e && *e == '1')) lz_scan(rom, rn, tr.out); }
     fclose(tr.out);
     return 0;
 }

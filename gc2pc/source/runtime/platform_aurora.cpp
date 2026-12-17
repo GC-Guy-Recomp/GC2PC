@@ -42,6 +42,7 @@ extern "C" {
 #include <map>
 
 #include "platform_aurora.h"
+#include "achievements.h"   /* T99z98 gc2pc_retroach */
 
 extern "C" void gx_end_pending(void);
 extern "C" float g_gx_xscale;
@@ -79,11 +80,16 @@ static bool g_reset_prompt = false, g_reset_failed = false;
 static bool resetsys_on() { static int v = -1; if (v < 0) v = getenv("GC2PC_NO_RESETSYS") == NULL; return v != 0; }
 static std::string cfg_sig(bool restart_only);
 static void assign_ports(bool force);
+static void ds_triggers_update(bool off_all);   /* T99z96 */
+static void pads_flush();   /* T99z97 */
+extern "C" int hle_launcher_mode(void);   /* T99z98c: the GameCube Menu */
+static std::string g_pad_front;           /* T99z98c gc2pc_padfront: the controller that goes first for "Auto" ports */
+static volatile int g_motor_on[4];   /* T99z96: the game's rumble motor per port (for gc2pc_dstrigrumble) */
 static Gc2pcDlss g_dlss_boot;   /* T99z49/T99z50: the DLSS settings as written into ReShade.ini at start */
 static unsigned g_pad_reads = 0, g_vblanks = 0;
 extern "C" volatile long g_heartbeat;
 static int g_menu_sel = 0;
-static int g_menu_page = 0;           /* 0 = settings, 1 = keyboard controls, 2 = DLSS Settings (T99z49) */
+static int g_menu_page = 0;           /* 0 = settings, 1 = keyboard controls, 2 = DLSS Settings (T99z49), 3 = RetroAchievements (T99z98) */
 static int g_kb_capture = -1;         /* keyboard row waiting for a key press, or -1 */
 static bool g_menu_skip_input = false; /* the key that was just bound must not also act on the menu */
 static void menu_close();
@@ -119,10 +125,10 @@ static int kb_parse(const std::string& v) {
 void ttyd_config_defaults(TtydConfig* c) {
     for (int i = 0; i < KB_COUNT; i++) c->kb[i] = k_kb_default[i];
     c->input_mode = 0;
-    for (int i = 0; i < 4; i++) c->pad_assign[i] = -2; c->card_b[0] = 0;
+    for (int i = 0; i < 4; i++) c->pad_assign[i] = -2; c->card_b[0] = 0; snprintf(c->pad_light, sizeof c->pad_light, "default");   /* T99z97 */
     c->window_width = 1920; c->window_height = 1080; c->fullscreen = 0; c->vsync = 1; c->msaa = 1; c->aniso = 16;   /* T99z10: anti-aliasing off by default (screenshots / EFB read-backs need it off) */
     c->aspect = TTYD_ASPECT_AUTO; c->backend = BACKEND_AUTO; c->fps = 60; c->speed = 1.0f; c->fast_speed = 4.0f;
-    c->pause_on_focus_lost = 1; c->background_input = 0; c->render_scale = 0.f; c->audio = 1; c->volume = 1.0f; snprintf(c->texture_pack, sizeof c->texture_pack, "%s", "../TexturePacks"); c->texture_pack_on = 1; c->rumble = 1; c->show_fps = 0; c->ws_fix = 1; c->ws_scan = 0; c->ws_cull = 0; c->kb_latch_ms = 120; c->audio_device[0] = 0; c->audio_driver[0] = 0; c->btn[0] = 0; c->btn[1] = 1; c->btn[2] = 2; c->btn[3] = 3;
+    c->pause_on_focus_lost = 1; c->background_input = 0; c->render_scale = 0.f; c->audio = 1; c->volume = 1.0f; snprintf(c->texture_pack, sizeof c->texture_pack, "%s", "../TexturePacks"); c->texture_pack_on = 1; c->rumble = 1; c->trigger_feel = 2; c->trigger_rumble = 1; c->show_fps = 0; c->ws_fix = 1; c->ws_scan = 0; c->ws_cull = 0; c->kb_latch_ms = 120; c->audio_device[0] = 0; c->audio_driver[0] = 0; c->btn[0] = 0; c->btn[1] = 1; c->btn[2] = 2; c->btn[3] = 3;
     snprintf(c->game_dir, sizeof c->game_dir, "game"); snprintf(c->image, sizeof c->image, "ttyd.img");
     gc2pc_dlss_defaults(&c->dlss);   /* T99z49: DLSS off by default */
 }
@@ -170,6 +176,9 @@ static int ttyd_config_load_file(TtydConfig* c, const char* path) {
             if (id >= 0) c->btn[k[7] - 'a' == 0 ? 0 : k[7] == 'b' ? 1 : k[7] == 'x' ? 2 : 3] = id;
         }
         else if (k == "rumble") c->rumble = b();
+        else if (k == "trigger_feel") { const int t = atoi(v.c_str()); c->trigger_feel = t < 0 ? 0 : t > 3 ? 3 : t; }   /* T99z96 */
+        else if (k == "trigger_rumble") c->trigger_rumble = b();
+        else if (k == "controller_light") { if (!v.empty()) snprintf(c->pad_light, sizeof c->pad_light, "%s", v.c_str()); }   /* T99z97 */
         else if (k == "show_fps") c->show_fps = b();
         else if (k == "widescreen_fixes") c->ws_fix = b();
         else if (k == "widescreen_scan") c->ws_scan = b();
@@ -482,6 +491,9 @@ extern "C" void rt_report(FILE* f, const char* why);   /* T99t: runtime/rt.c */
 extern "C" volatile int g_render_wait_ok;   /* T99y: runtime/hle/thread.c gc2pc_render_wait_hook: game audio may run during aurora_begin_frame */
 static void shutdown_and_exit(const char* why = "") {
     fprintf(stderr, "[exit] closing: %s\n", why); fflush(stderr);
+    ds_triggers_update(true);   /* T99z96: the DualSense keeps a trigger effect until told otherwise */
+    pads_flush();   /* T99z97: who was used to play */
+    gc2pc_ra_shutdown();   /* T99z98 gc2pc_retroach: the RetroAchievements session ends */
     rt_report(stderr, "the game was closed: where it was at that moment");
     aurora_shutdown();
     if (g_log) fclose(g_log);
@@ -557,6 +569,12 @@ static void ini_set(std::string& text, const char* key, const std::string& val) 
     if (!done) { if (!out.empty() && out.back() != '\n') out += "\n"; out += std::string(key) + "=" + val + "\n"; }
     text = out;
 }
+/* T99z97: one key in another .ini (the GameCube Menu writes a game's controller_light) */
+void gc2pc_ini_set_file(const std::string& path, const char* key, const std::string& val) {
+    std::string text; if (FILE* f = fopen(path.c_str(), "rb")) { char buf[4096]; size_t n; while ((n = fread(buf, 1, sizeof buf, f)) > 0) text.append(buf, n); fclose(f); } else return;
+    ini_set(text, key, val);
+    if (FILE* f = fopen(path.c_str(), "wb")) { fwrite(text.data(), 1, text.size(), f); fclose(f); }
+}
 static void save_ini() {
     std::string text; if (FILE* f = fopen(GAME_NAME ".ini", "rb")) { char buf[4096]; size_t n; while ((n = fread(buf, 1, sizeof buf, f)) > 0) text.append(buf, n); fclose(f); }
     char b[64];
@@ -572,6 +590,9 @@ static void save_ini() {
     ini_set(text, "msaa", std::to_string(g_cfg.msaa).c_str());
     ini_set(text, "aa_default_rev", "1");   /* T99z10 */
     ini_set(text, "rumble", g_cfg.rumble ? "1" : "0");
+    ini_set(text, "trigger_feel", std::to_string(g_cfg.trigger_feel).c_str());   /* T99z96 */
+    ini_set(text, "trigger_rumble", g_cfg.trigger_rumble ? "1" : "0");
+    ini_set(text, "controller_light", g_cfg.pad_light);   /* T99z97 */
     ini_set(text, "show_fps", g_cfg.show_fps ? "1" : "0");
     ini_set(text, "widescreen_fixes", g_cfg.ws_fix ? "1" : "0");
     ini_set(text, "widescreen_scan", g_cfg.ws_scan ? "1" : "0");
@@ -736,6 +757,7 @@ static void menu_frame() {
     gc2pc_fg_set(g_cfg.dlss.frame_gen, display_hz());   /* T99z57: live, read by the renderer at the next frame */
     cpu_xfb_draw();
     fps_overlay();
+    gc2pc_ra_draw();   /* T99z98 gc2pc_retroach: achievement pop-ups */
     static unsigned prev = 0; static uint64_t held_since[8] = {0}; 
     unsigned now_bits = poll_menu_pad(); uint64_t t = SDL_GetTicksNS();
     unsigned pressed = now_bits & ~prev;
@@ -817,6 +839,9 @@ static void menu_frame() {
         return std::string(b); },
         [&](int) { g_cfg.dlss.frame_gen = !g_cfg.dlss.frame_gen; }});
     items.push_back({"Rumble", [&]() { return std::string(g_cfg.rumble ? "On" : "Off"); }, [&](int) { g_cfg.rumble = !g_cfg.rumble; }});
+    items.push_back({"DualSense trigger click", [&]() { static const char* n[4] = {"Off", "Light", "Medium", "Strong"}; return std::string(n[g_cfg.trigger_feel & 3]); },   /* T99z96 */
+        [&](int d) { g_cfg.trigger_feel = (g_cfg.trigger_feel + (d < 0 ? 3 : 1)) % 4; }});
+    items.push_back({"DualSense rumble in triggers", [&]() { return std::string(g_cfg.trigger_rumble ? "On" : "Off"); }, [&](int) { g_cfg.trigger_rumble = !g_cfg.trigger_rumble; }});
     items.push_back({"Controller (port 1)", [&]() {
         if (g_cfg.input_mode == 1) return std::string("Keyboard only");
         u32 n = PADCount(); if (!n) return std::string("Keyboard (no controller detected)");
@@ -845,6 +870,8 @@ static void menu_frame() {
         [&](int) { g_menu_page = 2; g_menu_sel = 0; }});
     items.push_back({"Keyboard controls", [&]() { return std::string("A = ") + kb_name(g_cfg.kb[KB_A]) + ", B = " + kb_name(g_cfg.kb[KB_B]) + " ...  (edit)"; },
         [&](int) { g_menu_page = 1; g_menu_sel = 0; }});
+    items.push_back({"RetroAchievements", [&]() { std::string st = gc2pc_ra_status(); if (st.size() > 46) st = st.substr(0, 43) + "..."; return st + "  (open)"; },   /* T99z98 */
+        [&](int) { g_menu_page = 3; g_menu_sel = 0; }});
     const bool dirty = cfg_sig(false) != g_sig_saved;
     items.push_back({dirty ? "Apply & Save  *" : "Apply & Save", [&]() { return std::string(dirty ? "changes pending" : "nothing to save"); },
         [&](int) { if (!dirty) return; save_ini(); g_sig_saved = cfg_sig(false); if (cfg_sig(true) != g_sig_boot_restart) { g_restart_prompt = true; g_menu_sel = 0; } }});
@@ -929,6 +956,19 @@ static void menu_frame() {
             [&](int) { if (!dirty) return; save_ini(); g_sig_saved = cfg_sig(false); if (cfg_sig(true) != g_sig_boot_restart) { g_menu_page = 0; g_restart_prompt = true; g_menu_sel = 0; } }});
         items.push_back({"Back", [&]() { return std::string(""); }, [&](int) { g_menu_page = 0; g_menu_sel = 0; }});
     } else
+    if (g_menu_page == 3) {   /* T99z98 gc2pc_retroach: RetroAchievements (Casual): status, pop-ups, the game's achievements */
+        items.clear();
+        items.push_back({"Back", [&]() { return std::string(""); }, [&](int) { g_menu_page = 0; g_menu_sel = 0; }});
+        items.push_back({"Pop-ups", [&]() { return std::string(gc2pc_ra_popups() ? "On" : "Off"); }, [&](int) { gc2pc_ra_set_popups(!gc2pc_ra_popups()); }});
+        items.push_back({"RetroAchievements", [&]() { return std::string(gc2pc_ra_enabled() ? "On" : "Off (from the next start)"); }, [&](int) { gc2pc_ra_set_enabled(!gc2pc_ra_enabled()); }});
+        static std::vector<Gc2pcRaRow> rows; static uint64_t rows_t = 0;
+        if (SDL_GetTicks() - rows_t > 1000 || !rows_t) { rows = gc2pc_ra_rows(); rows_t = SDL_GetTicks(); }
+        for (const Gc2pcRaRow& r : rows) {
+            std::string lab = (r.unlocked ? "[x] " : "[ ] ") + r.title; if (lab.size() > 40) lab = lab.substr(0, 37) + "...";
+            char v[64]; snprintf(v, sizeof v, "%s%s%u pts", r.unlocked ? "" : r.progress.c_str(), (!r.unlocked && !r.progress.empty()) ? ", " : "", r.points);
+            items.push_back({lab, [v]() { return std::string(v); }, [](int) {}});
+        }
+    } else
     if (g_quit_prompt) {
         items.clear();
         items.push_back({"Close game", [&]() { return std::string("(unsaved game progress is lost)"); }, [&](int) { shutdown_and_exit("Close game (F1 menu)"); }});
@@ -972,17 +1012,32 @@ static void menu_frame() {
         ImGui::Separator(); }
     if (g_restart_prompt) { ImGui::TextColored(ImVec4(1.f, 0.6f, 0.4f, 1.f), "Settings saved. Some changes (graphics API, widescreen game fixes,\nwidescreen pop-in fix, picture shape, audio driver, DLSS) only take effect\nafter restarting the game."); ImGui::Separator(); }
     if (g_menu_page == 2) { ImGui::TextColored(ImVec4(0.55f, 0.85f, 1.f, 1.f), "DLSS Settings  (DLSS 5 + neural rendering, NVIDIA RTX)"); ImGui::Separator(); }
-    for (int i = 0; i < N; i++) {
+    int first = 0, last = N;   /* T99z98: the achievement list scrolls (14 rows at a time) */
+    if (g_menu_page == 3) {
+        ImGui::TextColored(ImVec4(0.55f, 0.85f, 1.f, 1.f), "RetroAchievements  (Casual mode)");
+        ImGui::TextUnformatted(gc2pc_ra_status().c_str()); ImGui::Separator();
+        static int top = 0; const int shown = 14;
+        if (g_menu_sel < top) top = g_menu_sel; if (g_menu_sel >= top + shown) top = g_menu_sel - shown + 1; if (top > N - shown) top = N - shown; if (top < 0) top = 0;
+        first = top; last = top + shown < N ? top + shown : N;
+        if (first > 0) ImGui::TextDisabled("  ... %d more above", first);
+    }
+    for (int i = first; i < last; i++) {
         std::string v = items[(size_t)i].value();
         char row[256]; snprintf(row, sizeof row, "%-22s %s%s%s", items[(size_t)i].label.c_str(), v.empty() ? "" : "< ", v.c_str(), v.empty() ? "" : " >");
         bool sel = i == g_menu_sel;
         if (ImGui::Selectable(row, sel) && !skip) { g_menu_sel = i; items[(size_t)i].change(+1); if (!g_menu_open) break; }
         if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && !skip) { g_menu_sel = i; items[(size_t)i].change(-1); }
     }
+    if (g_menu_open && g_menu_page == 3) {   /* T99z98: below the list, what the chosen achievement asks for */
+        if (last < N) ImGui::TextDisabled("  ... %d more below", N - last);
+        const int k = g_menu_sel - 3; const std::vector<Gc2pcRaRow> rows = gc2pc_ra_rows();
+        if (k >= 0 && k < (int)rows.size()) { ImGui::Separator(); ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.f); ImGui::TextWrapped("%s", rows[(size_t)k].description.c_str()); ImGui::PopTextWrapPos(); }
+    }
     if (g_menu_open) {
         ImGui::Separator();
         if (g_menu_page == 1) ImGui::TextDisabled("A / Enter: change key    Left: unbind    B / Esc: back");
         else if (g_menu_page == 2) ImGui::TextDisabled("D-pad: select / change    B / Esc: back    Home: ReShade's own overlay");
+        else if (g_menu_page == 3) ImGui::TextDisabled("D-pad: select / change    B / Esc: back    Sign in: gc2pc launcher > RetroAchievements");
         else ImGui::TextDisabled("D-pad: select / change    A: toggle    B or L1: close  (F1 on keyboard)");
     }
     ImGui::End();
@@ -1104,7 +1159,7 @@ extern "C" void platform_present(void) {
     aurora_end_frame();
     { double ms = (double)(SDL_GetTicksNS() - t0) / 1e6; g_t_sub_sum += ms; if (ms > g_t_sub_max) g_t_sub_max = ms; }
     handle_events();
-    while (g_paused) { SDL_Delay(16); handle_events(); }
+    while (g_paused) { SDL_Delay(16); handle_events(); gc2pc_ra_idle(); }   /* T99z98: RetroAchievements keeps the session alive */
     { static int done = 0; static uint64_t s0 = 0; if (!s0) s0 = SDL_GetTicks();   /* T99z67: when the start-up pipeline rebuild is done (see gc2pc_warmshaders) */
       if (!done) { const AuroraStats* s = aurora_get_stats(); if (s && s->queuedPipelines == 0 && SDL_GetTicks() - s0 > 500) { done = 1;
           fprintf(stderr, "[render] T99z67: the pipelines from earlier runs are ready %.1f s after the start (%u built so far)\n", (double)(SDL_GetTicks() - s0) / 1000.0, s->createdPipelines); } } }
@@ -1145,6 +1200,7 @@ extern "C" double platform_retrace_hz(void) {   /* the game's logic advances onc
 extern "C" void platform_sleep_ns(uint64_t ns) { const int w0 = g_cs_where; g_cs_where = 3; SDL_DelayPrecise(ns); g_cs_where = w0; g_prof_sleep_ns += ns; g_sleep_frame_ns += ns; }
 extern "C" void platform_wait_vblank(void) {   /* a retrace happened (the clock is in vi_dvd_pad.c; nothing sleeps here) */
     if (!g_ready) return;
+    gc2pc_ra_frame();   /* T99z98 gc2pc_retroach: the achievements are checked against the game's memory once per retrace */
     g_vblanks++; g_vb_since_present++;
     double base = g_cfg.fps <= 30 ? 30.0 : 59.94;
     rt_tb_virtual_frame((uint64_t)(40500000.0 / base), g_fast ? g_cfg.fast_speed : g_cfg.speed);
@@ -1273,37 +1329,387 @@ static void apply_keyboard(PADStatus& s) {
         if (cx) s.substickX = (s8)(cx * 100); if (cy) s.substickY = (s8)(cy * 100);
     }
 }
+/* T99z97 gc2pc_pads (GC2PC_NO_PADPROFILE=1: off): controllers remembered across games, in controllers.ini in the gc2pc folder
+ * (the GameCube Menu's Launcher Settings > Controllers and the gc2pc launcher's "Controllers" window edit it).
+ *  - Each controller is known by its kind (vendor and product) and a hash of its serial number when it has one (two DualSenses
+ *    are told apart), else by SDL's GUID.  The serial itself is never written.
+ *  - Who is player 1: a port set to "Auto" gets, in order, the controller chosen for that player in Controllers (if connected),
+ *    then the connected controllers by when they were last used to play (most recent first), then those never used, in the
+ *    order they were connected.  So one controller is player 1; with several, player 1 is the one you played with last.
+ *    A controller picked for a port in the game's own F1 menu still wins.  "Used" = a button or a stick moved during play.
+ *  - Guided stick calibration (centre at rest, dead zone from the rest noise, full range from rolling the stick): the game reads
+ *    a calibrated controller's sticks from SDL through it, scaled like Aurora's (full deflection = 127), round dead zone.
+ *  - Light colour of controllers with a colour light bar (PlayStation 4 / 5): the game's own choice (its .ini controller_light =
+ *    default / off / RRGGBB), else the default colour in controllers.ini (light_default), applied to each assigned controller. */
+#include <ctime>
+#include <mutex>
+#include <filesystem>
+namespace pads {
+struct Cal { bool on = false; float cx = 0, cy = 0, xn = 1, xp = 1, yn = 1, yp = 1, dz = 0.1f; };   /* raw SDL units; dz of the normalised radius */
+struct Prof { std::string key, name; long long last = 0; Cal st[2]; bool cal_dirty = false; };
+std::recursive_mutex g_mx;
+std::vector<Prof> g_prof;
+std::string g_light_default = "off", g_player[4] = {"auto", "auto", "auto", "auto"};
+bool g_light_dirty = false, g_player_dirty[4] = {}, g_last_dirty = false, g_loaded = false;
+int g_ver = 1;   /* bumped by every change of the settings: the ports are dealt out again */
+Uint64 g_save_t = 0;
+bool on() { static int v = -1; if (v < 0) v = getenv("GC2PC_NO_PADPROFILE") == NULL; return v != 0; }
+std::string path() {
+    namespace fs = std::filesystem; std::error_code ec; const fs::path here = fs::current_path(ec);
+    if (fs::exists(here / "GameCube_Menu_tools.ps1", ec)) return (here / "controllers.ini").string();
+    const fs::path up = here.parent_path().parent_path();
+    if (fs::exists(up / "GameCube_Menu_tools.ps1", ec)) return (up / "controllers.ini").string();
+    return (here / "controllers.ini").string();
+}
+std::string trim_s(std::string s) { while (!s.empty() && (s.back() == '\r' || s.back() == '\n' || s.back() == ' ' || s.back() == '\t')) s.pop_back();
+    size_t i = 0; while (i < s.size() && (s[i] == ' ' || s[i] == '\t')) i++; return s.substr(i); }
+Prof* find(const std::string& key) { for (auto& p : g_prof) if (p.key == key) return &p; return nullptr; }
+Prof& get(const std::string& key, const char* name) { if (Prof* p = find(key)) { if (name && *name) p->name = name; return *p; }
+    Prof p; p.key = key; if (name) p.name = name; g_prof.push_back(p); return g_prof.back(); }
+bool parse_cal(const std::string& v, Cal& c) {
+    float a[7]; if (sscanf(v.c_str(), "%f,%f,%f,%f,%f,%f,%f", &a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6]) != 7) return false;
+    if (a[2] < 1000 || a[3] < 1000 || a[4] < 1000 || a[5] < 1000) return false;
+    c.on = true; c.cx = a[0]; c.cy = a[1]; c.xn = a[2]; c.xp = a[3]; c.yn = a[4]; c.yp = a[5]; c.dz = a[6] < 0 ? 0 : a[6] > 0.5f ? 0.5f : a[6]; return true; }
+/* read controllers.ini: top keys (light_default, player1-4) and one [section] per controller */
+void read_file(std::string& light, std::string player[4], std::vector<Prof>& out) {
+    FILE* f = fopen(path().c_str(), "rb"); if (!f) return;
+    char line[1024]; Prof* cur = nullptr;
+    while (fgets(line, sizeof line, f)) {
+        std::string t = trim_s(line); if (t.empty() || t[0] == ';' || t[0] == '#') continue;
+        if (t[0] == '[') { const size_t e = t.find(']'); Prof p; p.key = t.substr(1, e == std::string::npos ? std::string::npos : e - 1); out.push_back(p); cur = &out.back(); continue; }
+        const size_t eq = t.find('='); if (eq == std::string::npos) continue;
+        std::string k = trim_s(t.substr(0, eq)), v = trim_s(t.substr(eq + 1)); for (auto& ch : k) ch = (char)tolower((unsigned char)ch);
+        if (!cur) { if (k == "light_default") light = v; else if (k.size() == 7 && k.rfind("player", 0) == 0 && k[6] >= '1' && k[6] <= '4') player[k[6] - '1'] = v; continue; }
+        if (k == "name") cur->name = v; else if (k == "last_used") cur->last = atoll(v.c_str());
+        else if (k == "stick_main") parse_cal(v, cur->st[0]); else if (k == "stick_c") parse_cal(v, cur->st[1]);
+    }
+    fclose(f);
+}
+void load() {
+    std::lock_guard<std::recursive_mutex> lk(g_mx);
+    g_loaded = true; g_prof.clear(); read_file(g_light_default, g_player, g_prof);
+}
+std::string cal_str(const Cal& c) { char b[200]; snprintf(b, sizeof b, "%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.3f", c.cx, c.cy, c.xn, c.xp, c.yn, c.yp, c.dz); return b; }
+/* write it back: what this program changed wins, the rest comes from the file as it is now (the menu and a game may both write) */
+void save() {
+    std::lock_guard<std::recursive_mutex> lk(g_mx);
+    std::string light = "off", player[4] = {"auto", "auto", "auto", "auto"}; std::vector<Prof> disk; read_file(light, player, disk);
+    if (g_light_dirty) light = g_light_default; else g_light_default = light;
+    for (int i = 0; i < 4; i++) { if (g_player_dirty[i]) player[i] = g_player[i]; else g_player[i] = player[i]; }
+    for (auto& m : g_prof) {
+        Prof* d = nullptr; for (auto& x : disk) if (x.key == m.key) d = &x;
+        if (!d) { disk.push_back(m); continue; }
+        if (!m.name.empty()) d->name = m.name;
+        if (m.last > d->last) d->last = m.last; else m.last = d->last;
+        if (m.cal_dirty) { d->st[0] = m.st[0]; d->st[1] = m.st[1]; } else { m.st[0] = d->st[0]; m.st[1] = d->st[1]; }
+    }
+    for (auto& d : disk) if (!find(d.key)) g_prof.push_back(d);
+    std::string out = "; gc2pc controllers (GameCube Menu: Launcher Settings > Controllers; gc2pc launcher: Controllers).\n"
+                      "; player1-4: auto, none or a controller's [key].  light_default: off or RRGGBB.  stick_*: centre x,y, range -x,+x,-y,+y, dead zone.\n";
+    out += "light_default=" + light + "\n";
+    for (int i = 0; i < 4; i++) out += "player" + std::to_string(i + 1) + "=" + player[i] + "\n";
+    for (auto& d : disk) {
+        out += "\n[" + d.key + "]\nname=" + d.name + "\nlast_used=" + std::to_string(d.last) + "\n";
+        if (d.st[0].on) out += "stick_main=" + cal_str(d.st[0]) + "\n";
+        if (d.st[1].on) out += "stick_c=" + cal_str(d.st[1]) + "\n";
+    }
+    const std::string p = path(), tmp = p + ".tmp";
+    if (FILE* f = fopen(tmp.c_str(), "wb")) { fwrite(out.data(), 1, out.size(), f); fclose(f); std::error_code ec; std::filesystem::rename(tmp, p, ec);
+        if (ec) { std::filesystem::remove(p, ec); std::filesystem::rename(tmp, p, ec); } }
+    g_light_dirty = false; for (bool& b : g_player_dirty) b = false; g_last_dirty = false; for (auto& m : g_prof) m.cal_dirty = false;
+    g_save_t = SDL_GetTicks();
+}
+std::string key_of(SDL_Gamepad* gp) {
+    char b[96]; const Uint16 v = SDL_GetGamepadVendor(gp), pr = SDL_GetGamepadProduct(gp);
+    const char* ser = SDL_GetGamepadSerial(gp);
+    if (ser && *ser) { uint32_t h = 2166136261u; for (const char* c = ser; *c; c++) { h ^= (unsigned char)*c; h *= 16777619u; } snprintf(b, sizeof b, "%04x-%04x-%08x", v, pr, h); return b; }
+    char g[40] = ""; SDL_GUIDToString(SDL_GetJoystickGUID(SDL_GetGamepadJoystick(gp)), g, sizeof g); snprintf(b, sizeof b, "%04x-%04x-g%s", v, pr, g); return b;
+}
+}   // namespace pads
+
+/* for the GameCube Menu's Controllers pages (runtime/launcher.cpp) */
+int gc2pc_pads_count() { return (int)PADCount(); }
+int gc2pc_pads_port_index(int port) { return (int)PADGetIndexForPort((u32)(port & 3)); }
+SDL_Gamepad* gc2pc_pads_gamepad(int i) { return i >= 0 ? PADGetSDLGamepadForIndex((u32)i) : nullptr; }
+std::string gc2pc_pads_key(int i) { SDL_Gamepad* gp = gc2pc_pads_gamepad(i); return gp ? pads::key_of(gp) : std::string(); }
+std::string gc2pc_pads_name(const std::string& key) { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load(); pads::Prof* p = pads::find(key); return p ? p->name : std::string(); }
+std::string gc2pc_pads_player(int p) { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load(); return pads::g_player[p & 3]; }
+void gc2pc_pads_set_player(int p, const std::string& v) { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load();
+    pads::g_player[p & 3] = v; pads::g_player_dirty[p & 3] = true; pads::g_ver++; pads::save(); }
+std::string gc2pc_pads_light_default() { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load(); return pads::g_light_default; }
+void gc2pc_pads_set_light_default(const std::string& v) { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load();
+    pads::g_light_default = v; pads::g_light_dirty = true; pads::g_ver++; pads::save(); }
+/* stick 0 main, 1 C: cal = cx, cy, range -x, +x, -y, +y, dead zone; on = false resets it */
+bool gc2pc_pads_cal_get(const std::string& key, int stick, float cal[7]) { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load();
+    pads::Prof* p = pads::find(key); if (!p || !p->st[stick & 1].on) return false; const pads::Cal& c = p->st[stick & 1];
+    cal[0] = c.cx; cal[1] = c.cy; cal[2] = c.xn; cal[3] = c.xp; cal[4] = c.yn; cal[5] = c.yp; cal[6] = c.dz; return true; }
+void gc2pc_pads_cal_set(const std::string& key, const char* name, const float* main_cal, const float* c_cal) {
+    std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load();
+    pads::Prof& p = pads::get(key, name); const float* in[2] = {main_cal, c_cal};
+    for (int s = 0; s < 2; s++) { pads::Cal c; if (in[s]) { c.on = true; c.cx = in[s][0]; c.cy = in[s][1]; c.xn = in[s][2]; c.xp = in[s][3]; c.yn = in[s][4]; c.yp = in[s][5]; c.dz = in[s][6]; } p.st[s] = c; }
+    p.cal_dirty = true; pads::g_ver++; pads::save();
+    fprintf(g_log ? g_log : stderr, "[pad] T99z97 gc2pc_pads: sticks of '%s' %s\n", name ? name : "?", main_cal ? "calibrated" : "calibration removed");
+}
+/* light colour text -> RGB; false for "off" / "default" / unknown */
+bool gc2pc_pads_parse_rgb(const std::string& v, u8& r, u8& g, u8& b) {
+    if (v.size() != 6) return false; unsigned x = 0; for (char ch : v) { x <<= 4; if (ch >= '0' && ch <= '9') x |= (unsigned)(ch - '0'); else if (ch >= 'a' && ch <= 'f') x |= (unsigned)(ch - 'a' + 10);
+        else if (ch >= 'A' && ch <= 'F') x |= (unsigned)(ch - 'A' + 10); else return false; }
+    r = (u8)(x >> 16); g = (u8)(x >> 8); b = (u8)x; return true; }
+/* show a colour on every connected controller that has a colour light now (the Controllers pages' preview) */
+void gc2pc_pads_preview_light(const std::string& v) {
+    u8 r, g, b; if (!gc2pc_pads_parse_rgb(v, r, g, b)) return;
+    for (int i = 0; i < (int)PADCount(); i++) if (SDL_Gamepad* gp = gc2pc_pads_gamepad(i)) SDL_SetGamepadLED(gp, r, g, b);
+}
+static void pads_tick() {   /* once per frame: who was used to play, saved every 30 s and when the game closes */
+    if (!pads::on()) return;
+    std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load();
+    const int n = (int)PADCount(); const long long now = (long long)time(nullptr);
+    static std::unordered_map<std::string, Uint64> act_ms;   /* T99z98c: when each controller was last pressed (this session) */
+    static int front_off = -1; if (front_off < 0) front_off = getenv("GC2PC_NO_PADFRONT") != NULL;
+    const s32 ix0 = PADGetIndexForPort(0); std::string key0; int moved = -1;
+    for (int i = 0; i < n; i++) {
+        SDL_Gamepad* gp = gc2pc_pads_gamepad(i); if (!gp) continue;
+        if (i == ix0) key0 = pads::key_of(gp);
+        /* T99z98c gc2pc_padseen: every connected controller is written to controllers.ini at once (name only until it is used), so the
+         * gc2pc launcher's Controllers window lists it (it only knows the controllers in that file) */
+        if (!pads::find(pads::key_of(gp))) { pads::get(pads::key_of(gp), SDL_GetGamepadName(gp)); pads::save();
+            fprintf(g_log ? g_log : stderr, "[pad] T99z98c gc2pc_padseen: '%s' added to controllers.ini\n", SDL_GetGamepadName(gp)); }
+        bool act = false;
+        for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && !act; b++) if (b != SDL_GAMEPAD_BUTTON_GUIDE && SDL_GetGamepadButton(gp, (SDL_GamepadButton)b)) act = true;
+        for (int a = 0; a < 4 && !act; a++) { const int v = SDL_GetGamepadAxis(gp, (SDL_GamepadAxis)a); if (v > 20000 || v < -20000) act = true; }
+        if (!act) continue;
+        pads::Prof& p = pads::get(pads::key_of(gp), SDL_GetGamepadName(gp));
+        if (p.last != now) { p.last = now; pads::g_last_dirty = true; }
+        act_ms[p.key] = SDL_GetTicks();
+        if (i != ix0 && moved < 0) moved = i;
+    }
+    /* T99z98c gc2pc_padfront (GC2PC_NO_PADFRONT=1: off): in the GameCube Menu, player 1 ("Auto") is the controller you press.  With a
+     * PS5 controller and a Steam Controller connected and never used, player 1 went to the Steam Controller (Aurora's own order), so
+     * the PS5 controller's X did not open Launcher Settings.  Now pressing any controller while player 1's controller has been left
+     * alone for 1.5 s makes it player 1 (the game you start from the menu then gets it first too: it was used last).  In a game the
+     * ports stay as they were dealt at the start. */
+    if (moved >= 0 && !front_off && hle_launcher_mode() && pads::g_player[0] == "auto" && g_cfg.pad_assign[0] == -2 && g_cfg.input_mode != 1) {
+        const auto it = act_ms.find(key0);
+        if (ix0 < 0 || it == act_ms.end() || SDL_GetTicks() - it->second > 1500) {
+            if (SDL_Gamepad* gp = gc2pc_pads_gamepad(moved)) {
+                g_pad_front = pads::key_of(gp);
+                fprintf(g_log ? g_log : stderr, "[pad] T99z98c gc2pc_padfront: '%s' was pressed: it is player 1 now\n", SDL_GetGamepadName(gp));
+                assign_ports(true);
+            }
+        }
+    }
+    if (pads::g_last_dirty && SDL_GetTicks() - pads::g_save_t > 30000) pads::save();
+}
+static void pads_flush() { if (!pads::on()) return; std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (pads::g_loaded && pads::g_last_dirty) pads::save(); }
+/* a calibrated controller's sticks, read from SDL through its calibration (full deflection = 127 as Aurora, round dead zone) */
+static void pads_cal_map(const pads::Cal& c, float rx, float ry, s8& ox, s8& oy) {
+    const float dx = rx - c.cx, dy = ry - c.cy;
+    float nx = dx >= 0 ? dx / c.xp : dx / c.xn, ny = dy >= 0 ? dy / c.yp : dy / c.yn;
+    const float r = sqrtf(nx * nx + ny * ny);
+    if (r <= c.dz || r <= 0.f) { ox = 0; oy = 0; return; }
+    float k = (r - c.dz) / (1.f - c.dz); if (k > 1.f) k = 1.f;
+    nx = nx / r * k; ny = ny / r * k;
+    ox = (s8)lroundf(nx * 127.f); oy = (s8)lroundf(-ny * 127.f);   /* SDL: +y is down; GameCube: +y is up */
+}
+static void pads_apply_cal(int port, PADStatus& s) {
+    if (!pads::on()) return;
+    const s32 ix = PADGetIndexForPort((u32)port); SDL_Gamepad* gp = ix >= 0 ? gc2pc_pads_gamepad(ix) : nullptr; if (!gp) return;
+    std::lock_guard<std::recursive_mutex> lk(pads::g_mx);
+    const pads::Prof* p = pads::find(pads::key_of(gp)); if (!p) return;
+    if (p->st[0].on) pads_cal_map(p->st[0], (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX), (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY), s.stickX, s.stickY);
+    if (p->st[1].on) pads_cal_map(p->st[1], (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTX), (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTY), s.substickX, s.substickY);
+}
+/* T99z95 gc2pc_padlist (a new Steam Controller (2026) not found at all, while a DualSense is).  That controller is not an
+ * XInput or a standard HID gamepad: it only speaks Valve's own HID protocol (USB cable, its 2.4 GHz receiver or Bluetooth),
+ * and outside Steam it acts as a mouse and keyboard until a program turns that off.  SDL 3.4.10 (shipped with gc2pc) has
+ * a driver for it, so when it is missing the log has to show where it was lost: the SDL version, every device SDL sees as
+ * a joystick (and whether SDL made it a gamepad, and through which driver), and every Valve HID interface Windows lists.
+ * Logged at start and whenever the number of joysticks changes (at most 12 times).  Serial numbers and device paths are
+ * left out (the log may be shared).  GC2PC_NO_PADLIST=1: off. */
+static void pad_list_log() {
+    static int off = -1; if (off < 0) off = getenv("GC2PC_NO_PADLIST") != NULL;
+    if (off) return;
+    static unsigned calls = 0, logs = 0; static int last_n = -1;
+    if (logs >= 12 || (calls++ % 60) != 0) return;
+    int n = 0; SDL_JoystickID* ids = SDL_GetJoysticks(&n);
+    if (n == last_n) { if (ids) SDL_free(ids); return; }
+    last_n = n; logs++;
+    FILE* f = g_log ? g_log : stderr;
+    if (logs == 1) {
+        const int v = SDL_GetVersion();
+        const char* h1 = SDL_GetHint(SDL_HINT_JOYSTICK_HIDAPI); const char* h2 = SDL_GetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM);
+        fprintf(f, "[pad] T99z95 gc2pc_padlist: SDL %d.%d.%d (%s), hints HIDAPI=%s HIDAPI_STEAM=%s\n", SDL_VERSIONNUM_MAJOR(v), SDL_VERSIONNUM_MINOR(v),
+                SDL_VERSIONNUM_MICRO(v), SDL_GetRevision(), h1 ? h1 : "default", h2 ? h2 : "default");
+    }
+    fprintf(f, "[pad] T99z95 gc2pc_padlist: %d joystick(s) seen by SDL\n", n);
+    for (int i = 0; ids && i < n; i++) {
+        const SDL_JoystickID id = ids[i];
+        char guid[64] = ""; SDL_GUIDToString(SDL_GetJoystickGUIDForID(id), guid, sizeof guid);
+        const char* nm = SDL_GetJoystickNameForID(id);
+        const bool gp = SDL_IsGamepad(id);
+        fprintf(f, "[pad]   %d: '%s' vid %04x pid %04x, gamepad %s (type %d), joystick type %d, guid %s\n", i, nm ? nm : "?",
+                SDL_GetJoystickVendorForID(id), SDL_GetJoystickProductForID(id), gp ? "yes" : "NO", gp ? (int)SDL_GetGamepadTypeForID(id) : -1,
+                (int)SDL_GetJoystickTypeForID(id), guid);
+    }
+    if (ids) SDL_free(ids);
+    if (SDL_hid_init() == 0) {   /* Valve devices as the system lists them (0x28de): Steam Controllers, their receivers, Steam's virtual pad */
+        int k = 0;
+        if (SDL_hid_device_info* list = SDL_hid_enumerate(0x28de, 0)) {
+            for (SDL_hid_device_info* d = list; d; d = d->next, k++) {
+                char prod[64] = ""; if (d->product_string) { int j = 0; for (const wchar_t* w = d->product_string; *w && j < 63; w++) prod[j++] = (*w >= 32 && *w < 127) ? (char)*w : '?'; prod[j] = 0; }
+                fprintf(f, "[pad]   Valve HID: pid %04x '%s' interface %d, usage %04x:%04x, bus %d\n", d->product_id, prod, d->interface_number,
+                        d->usage_page, d->usage, (int)d->bus_type);
+            }
+            SDL_hid_free_enumeration(list);
+        }
+        if (!k) fprintf(f, "[pad]   Valve HID: none listed\n");
+        SDL_hid_exit();
+    } else fprintf(f, "[pad]   Valve HID: could not list (%s)\n", SDL_GetError());
+    fflush(f);
+}
 /* T62: multiple controllers.  Aurora gives port N to the controller whose SDL player index is N, and SDL only sets that
  * index by itself for some controller types, so a second controller could stay unassigned (the game saw no controller
  * 2).  Ports set to "auto" get the connected controllers in order (explicitly assigned ones are skipped); "none" leaves
  * a port empty; a number picks that controller.  Done at start and again whenever the number of controllers changes. */
 static void assign_ports(bool force) {
+    pad_list_log();   /* T99z95 */
     static u32 last_n = 0xffffffffu; static std::string last_sig;
     u32 n = PADCount(); std::string sig = std::to_string(n);
     for (int p = 0; p < 4; p++) sig += "," + std::to_string(g_cfg.pad_assign[p]);
     sig += "|" + std::to_string(g_cfg.input_mode);
+    if (pads::on()) { std::lock_guard<std::recursive_mutex> lk(pads::g_mx); if (!pads::g_loaded) pads::load(); sig += "|v" + std::to_string(pads::g_ver); }   /* T99z97 */
     if (!force && n == last_n && sig == last_sig) return;
     last_n = n; last_sig = sig;
     bool used[32] = {};
     auto want = [](int p) { return (p == 0 && g_cfg.input_mode == 1) ? -1 : g_cfg.pad_assign[p]; };   /* port 1 "keyboard only" takes no controller */
     for (int p = 0; p < 4; p++) { int a = want(p); if (a >= 0 && (u32)a < n && a < 32) { PADSetPortForIndex((u32)a, (u32)p); used[a] = true; } }
-    u32 next = 0;
+    /* T99z97 gc2pc_pads: "Auto" ports get the controller chosen for that player in Controllers, then the connected controllers by
+     * when they were last used to play (most recent first), then the never-used ones in the order they were connected */
+    std::vector<u32> order; std::vector<std::string> keys(n);
+    for (u32 i = 0; i < n && i < 32; i++) order.push_back(i);
+    std::string pref[4] = {"auto", "auto", "auto", "auto"};
+    if (pads::on()) {
+        std::lock_guard<std::recursive_mutex> lk(pads::g_mx);
+        std::vector<long long> last(n, 0);
+        for (u32 i = 0; i < n && i < 32; i++) { keys[i] = gc2pc_pads_key((int)i); if (const pads::Prof* p = pads::find(keys[i])) last[i] = p->last; }
+        /* T99z98c: equal (for example never used): the order they were connected (SDL's instance number), not Aurora's list order */
+        std::vector<Uint32> inst(n, 0xffffffffu);
+        for (u32 i = 0; i < n && i < 32; i++) if (SDL_Gamepad* gp = gc2pc_pads_gamepad((int)i)) inst[i] = (Uint32)SDL_GetGamepadID(gp);
+        std::stable_sort(order.begin(), order.end(), [&](u32 a, u32 b) { return last[a] != last[b] ? last[a] > last[b] : inst[a] < inst[b]; });
+        if (!g_pad_front.empty())   /* T99z98c gc2pc_padfront: the controller just pressed in the GameCube Menu goes first */
+            for (size_t k = 0; k < order.size(); k++) if (keys[order[k]] == g_pad_front) { const u32 v = order[k]; order.erase(order.begin() + (long)k); order.insert(order.begin(), v); break; }
+        for (int p = 0; p < 4; p++) pref[p] = pads::g_player[p];
+    }
+    bool done[4] = {};
+    for (int p = 0; p < 4; p++) {
+        if (want(p) != -2) continue;
+        if (pref[p] == "none") { PADClearPort((u32)p); done[p] = true; continue; }
+        if (pref[p] == "auto") continue;
+        for (u32 i = 0; i < n && i < 32; i++) if (!used[i] && keys[i] == pref[p]) { PADSetPortForIndex(i, (u32)p); used[i] = true; done[p] = true; break; }
+    }
     for (int p = 0; p < 4; p++) {
         int a = want(p);
         if (a == -2) {
-            while (next < n && next < 32 && used[next]) next++;
-            if (next < n && next < 32) { PADSetPortForIndex(next, (u32)p); used[next++] = true; } else PADClearPort((u32)p);
+            if (done[p]) continue;
+            int pick = -1; for (u32 i : order) if (!used[i]) { pick = (int)i; break; }
+            if (pick >= 0) { PADSetPortForIndex((u32)pick, (u32)p); used[pick] = true; } else PADClearPort((u32)p);
         } else if (a == -1 || (u32)a >= n) PADClearPort((u32)p);
+    }
+    if (pads::on()) {   /* T99z97: the light colour of PlayStation controllers: this game's choice, else the default from Controllers */
+        std::string col = g_cfg.pad_light; if (col.empty() || col == "default") col = gc2pc_pads_light_default();
+        u8 r, g, b;
+        if (gc2pc_pads_parse_rgb(col, r, g, b)) for (int p = 0; p < 4; p++) if (PADGetIndexForPort((u32)p) >= 0) PADSetColor((u32)p, r, g, b);
     }
     for (int p = 0; p < 4; p++) { s32 ix = PADGetIndexForPort((u32)p); const char* nm = ix >= 0 ? PADGetNameForControllerIndex((u32)ix) : nullptr;
         fprintf(g_log ? g_log : stderr, "[pad] port %d: %s\n", p + 1, nm ? nm : (p == 0 ? "keyboard" : "no controller")); }
+}
+/* T99z96 gc2pc_dstrigger (GC2PC_NO_DSTRIGGER) and gc2pc_dstrigrumble (GC2PC_NO_DSTRIGRUMBLE): DualSense adaptive triggers.
+ * A GameCube L/R trigger has soft analog travel and then a click at the bottom, where the digital L/R press happens; the port
+ * counts that press at about 95% of the pull (Aurora's trigger activation zone 31150/32767).  On a DualSense (SDL gamepad type PS5,
+ * USB or Bluetooth) L2/R2 now get the trigger "weapon" effect: free travel, a wall from zone 5 to zone 8 of the 10, and it gives way
+ * just before the point where the full press counts, so the click is felt where the game sees it (every game; Luigi's Mansion's
+ * vacuum, for example).  Strength from the F1 menu ("DualSense trigger click": Off / Light / Medium / Strong, ini trigger_feel=0-3).
+ * gc2pc_dstrigrumble: while the game runs its rumble motor (PADControlMotor) and a trigger is held, that trigger vibrates too
+ * (F1 "DualSense rumble in triggers", ini trigger_rumble; it follows the Rumble setting).  The effects are sent with
+ * SDL_SendGamepadEffect (the DualSense output report's trigger blocks; byte layout as in SDL's testcontroller and the public
+ * DualSense trigger documentation), only when they change, and turned off while the F1 menu is open and when the game closes (the
+ * controller keeps an effect until told otherwise).  Other controllers are not touched.  Steam Input must be off for the port. */
+namespace {
+struct DS5Effects {   /* DualSense effects block as SDL takes it (SDL_hidapi_ps5.c DS5EffectsState_t) */
+    Uint8 enable1, enable2, rumble_r, rumble_l, vol_headphone, vol_speaker, vol_mic, audio_enable, mic_light, audio_mute;
+    Uint8 right_trigger[11], left_trigger[11];
+    Uint8 unknown1[6], enable3, unknown2[2], led_anim, led_brightness, pad_lights, led_r, led_g, led_b;
+};
+static_assert(sizeof(DS5Effects) == 47, "DualSense effects block");
+struct DsTrigState { SDL_Gamepad* gp; Uint8 r[11], l[11]; };
+DsTrigState g_ds[4];
+const Uint8 kTrigOff[11] = {0x05};
+void ds_weapon(Uint8 out[11], int strength /* 1-8 */) {   /* mode 0x25: zone bits (start 5, end 8), strength - 1 */
+    memset(out, 0, 11); const unsigned zones = (1u << 5) | (1u << 8);
+    out[0] = 0x25; out[1] = (Uint8)(zones & 0xff); out[2] = (Uint8)(zones >> 8); out[3] = (Uint8)(strength - 1);
+}
+/* T99z99 gc2pc_dsearly (GC2PC_NO_DSEARLY=1: the T99z96 wall from zone 5): "the struggle should be much sooner; Luigi is already
+ * vacuuming before I get to the resistance".  Games read the analog trigger long before the click (Luigi's Mansion's vacuum starts
+ * early in the pull), and the weapon effect cannot start before zone 2.  Now: resistance from zone 1 (about 10% of the pull) to
+ * zone 7, then it gives way for the last 20% where the full (digital) press is: mode 0x21 with one strength per zone
+ * (bits 0-9 the zones that resist, 3 bits of strength - 1 per zone), as in the public DualSense trigger documentation. */
+void ds_early(Uint8 out[11], int strength /* 1-8 */) {
+    memset(out, 0, 11); unsigned active = 0; uint32_t force = 0;
+    for (int i = 1; i <= 7; i++) { active |= 1u << i; force |= (uint32_t)((strength - 1) & 7) << (3 * i); }
+    out[0] = 0x21; out[1] = (Uint8)(active & 0xff); out[2] = (Uint8)(active >> 8);
+    out[3] = (Uint8)force; out[4] = (Uint8)(force >> 8); out[5] = (Uint8)(force >> 16); out[6] = (Uint8)(force >> 24);
+}
+void ds_vibrate(Uint8 out[11], int amplitude /* 1-8 */, int hz) {   /* mode 0x26: all 10 zones, 3-bit amplitude each, frequency */
+    memset(out, 0, 11); unsigned active = 0x3ff; uint32_t amp = 0;
+    for (int i = 0; i < 10; i++) amp |= (uint32_t)((amplitude - 1) & 7) << (3 * i);
+    out[0] = 0x26; out[1] = (Uint8)(active & 0xff); out[2] = (Uint8)(active >> 8);
+    out[3] = (Uint8)amp; out[4] = (Uint8)(amp >> 8); out[5] = (Uint8)(amp >> 16); out[6] = (Uint8)(amp >> 24); out[9] = (Uint8)hz;
+}
+void ds_send(int p, SDL_Gamepad* gp, const Uint8 r[11], const Uint8 l[11]) {
+    DsTrigState& s = g_ds[p];
+    if (s.gp == gp && !memcmp(s.r, r, 11) && !memcmp(s.l, l, 11)) return;
+    DS5Effects e; memset(&e, 0, sizeof e);
+    e.enable1 = 0x04 | 0x08;   /* right and left trigger effect */
+    memcpy(e.right_trigger, r, 11); memcpy(e.left_trigger, l, 11);
+    if (SDL_SendGamepadEffect(gp, &e, (int)sizeof e)) { s.gp = gp; memcpy(s.r, r, 11); memcpy(s.l, l, 11); }
+    else { static unsigned nfail; if (nfail++ < 3) fprintf(g_log ? g_log : stderr, "[pad] T99z96 gc2pc_dstrigger: port %d: the DualSense took no trigger effect (%s)\n", p + 1, SDL_GetError()); s.gp = gp; memcpy(s.r, r, 11); memcpy(s.l, l, 11); }
+}
+}   // namespace
+static void ds_triggers_update(bool off_all) {
+    static int no_trig = -1, no_rum = -1;
+    if (no_trig < 0) { no_trig = getenv("GC2PC_NO_DSTRIGGER") != NULL; no_rum = getenv("GC2PC_NO_DSTRIGRUMBLE") != NULL; }
+    static const int kStrength[4] = {0, 2, 4, 7};
+    for (int p = 0; p < 4; p++) {
+        const s32 ix = PADGetIndexForPort((u32)p);
+        SDL_Gamepad* gp = ix >= 0 ? PADGetSDLGamepadForIndex((u32)ix) : nullptr;
+        if (g_ds[p].gp && g_ds[p].gp != gp) g_ds[p].gp = nullptr;   /* that controller left this port (or went away): forget it */
+        if (!gp || SDL_GetGamepadType(gp) != SDL_GAMEPAD_TYPE_PS5) continue;
+        Uint8 r[11], l[11]; memcpy(r, kTrigOff, 11); memcpy(l, kTrigOff, 11);
+        if (!off_all) {
+            const int st = no_trig ? 0 : kStrength[g_cfg.trigger_feel & 3];
+            static int no_early = -1; if (no_early < 0) no_early = getenv("GC2PC_NO_DSEARLY") != NULL;
+            if (st) { if (no_early) { ds_weapon(r, st); ds_weapon(l, st); } else { ds_early(r, st); ds_early(l, st); } }   /* T99z99 */
+            if (!no_rum && g_cfg.trigger_rumble && g_cfg.rumble && g_motor_on[p]) {
+                if (g_pad[p].triggerRight > 40) ds_vibrate(r, 6, 40);
+                if (g_pad[p].triggerLeft > 40) ds_vibrate(l, 6, 40);
+            }
+        }
+        if (!g_ds[p].gp && !memcmp(r, kTrigOff, 11) && !memcmp(l, kTrigOff, 11) && off_all) continue;   /* nothing was ever sent to it */
+        ds_send(p, gp, r, l);
+        static bool logged = false;
+        if (!logged && !off_all) { logged = true; fprintf(g_log ? g_log : stderr, "[pad] T99z96 gc2pc_dstrigger: DualSense on port %d: trigger click %s, rumble in triggers %s\n", p + 1,
+            (no_trig || !g_cfg.trigger_feel) ? "off" : g_cfg.trigger_feel == 1 ? "light" : g_cfg.trigger_feel == 2 ? "medium" : "strong", (no_rum || !g_cfg.trigger_rumble) ? "off" : "on"); }
+    }
 }
 extern "C" void platform_pad_read(int port, u8 out[12]) {
     if (port == 0) g_pad_reads++;
     if (!g_pad_inited) platform_pad_init();   /* the game's own PADInit may not have been recognised (it then runs as game code) */
     if (port == 0) { if (!getenv("GC2PC_NO_PADASSIGN")) assign_ports(false); memset(g_pad, 0, sizeof g_pad); PADRead(g_pad); }
+    if (port == 0) ds_triggers_update(g_menu_open);   /* T99z96 */
+    if (port == 0) pads_tick();   /* T99z97 */
     if (g_menu_open) { memset(out, 0, 12); if (port) out[10] = (u8)g_pad[port].err; return; }
     PADStatus s = g_pad[port];
+    if (s.err == PAD_ERR_NONE && !(port == 0 && g_cfg.input_mode == 1)) pads_apply_cal(port, s);   /* T99z97: calibrated sticks */
     if (port == 0) {
         if (g_cfg.input_mode == 1 || s.err != PAD_ERR_NONE) { memset(&s, 0, sizeof s); s.err = PAD_ERR_NONE; }   /* the keyboard is controller 1 */
         else {   /* physical face-button remap, read straight from the first SDL gamepad */
@@ -1384,7 +1790,7 @@ extern "C" void platform_pad_clamp_circle(u8 st[48]) {
         b[6] = t[p].triggerLeft; b[7] = t[p].triggerRight;
     }
 }
-extern "C" void platform_pad_motor(u32 chan, u32 cmd) { PADControlMotor(chan, g_cfg.rumble ? cmd : 0); }
+extern "C" void platform_pad_motor(u32 chan, u32 cmd) { if (chan < 4) g_motor_on[chan] = (cmd == 1 /* PAD_MOTOR_RUMBLE */); PADControlMotor(chan, g_cfg.rumble ? cmd : 0); }
 
 /* The game copies the depth buffer into a texture (Mario Kart Double Dash's screen effects); with MSAA on the renderer
  * cannot, and that effect drew black over the picture.  Anti-aliasing is switched off in this game's settings file, so

@@ -1,0 +1,5 @@
+HD texture packs go here, one folder per game, named after the game's ID (for example GMSE01 for Super Mario
+Sunshine USA).  Converting a game makes its folder; the launcher's Texture packs button (and GameCube Menu >
+Launcher Settings > Texture packs) opens it.
+Packs made for Dolphin work: files named tex1_....png or .dds, in any sub-folders.  Turn them on or off in the
+game with F1 > HD textures.

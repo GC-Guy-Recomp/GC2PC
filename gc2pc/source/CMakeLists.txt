@@ -1738,9 +1738,27 @@ else ()
   target_compile_options(ttyd_core PRIVATE -w -O1 -fno-strict-aliasing)
 endif ()
 
+# ---- T99z98 gc2pc_retroach: RetroAchievements' own library, rcheevos v12.5.0 (runtime/rcheevos, MIT licence) ----
+file(GLOB GC2PC_RCHEEVOS_SRC
+  "${CMAKE_CURRENT_SOURCE_DIR}/runtime/rcheevos/src/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/runtime/rcheevos/src/rapi/*.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/runtime/rcheevos/src/rcheevos/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/runtime/rcheevos/src/rhash/*.c")
+add_library(gc2pc_rcheevos STATIC ${GC2PC_RCHEEVOS_SRC})
+target_include_directories(gc2pc_rcheevos PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/runtime/rcheevos/include")
+target_compile_definitions(gc2pc_rcheevos PRIVATE RC_HASH_NO_ENCRYPTED)
+if (WIN32)
+  target_compile_definitions(gc2pc_rcheevos PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif ()
+if (MSVC)
+  target_compile_options(gc2pc_rcheevos PRIVATE /w)
+else ()
+  target_compile_options(gc2pc_rcheevos PRIVATE -w)
+endif ()
+
 # ---- GX bridge + Aurora frontend (C++) ----
 add_executable(ttyd
-  runtime/gx/gx_wrap.cpp runtime/gx/hd_tex.cpp runtime/platform_aurora.cpp runtime/win_restart.cpp runtime/launcher.cpp runtime/main_aurora.cpp)
+  runtime/gx/gx_wrap.cpp runtime/gx/hd_tex.cpp runtime/platform_aurora.cpp runtime/win_restart.cpp runtime/launcher.cpp runtime/main_aurora.cpp
+  runtime/achievements.cpp)
+target_link_libraries(ttyd PRIVATE gc2pc_rcheevos)
 target_include_directories(ttyd PRIVATE runtime runtime/gx runtime/hle recomp "${TTYD_GEN_DIR}" "${aurora_SOURCE_DIR}/lib")
 target_link_libraries(ttyd PRIVATE ttyd_core aurora::core aurora::gx aurora::pad aurora::si aurora::vi aurora::thp aurora::main)
 if (TARGET imgui_headers)
@@ -1761,7 +1779,7 @@ file(COPY_FILE "${CMAKE_CURRENT_BINARY_DIR}/game_title.h.tmp" "${CMAKE_CURRENT_B
 target_include_directories(ttyd PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 if (WIN32)
   target_compile_definitions(ttyd PRIVATE _CRT_SECURE_NO_WARNINGS)
-  target_link_libraries(ttyd PRIVATE dbghelp)
+  target_link_libraries(ttyd PRIVATE dbghelp winhttp)   # winhttp: RetroAchievements (T99z98)
   target_compile_options(ttyd PRIVATE /Z7)
   target_link_options(ttyd PRIVATE /DEBUG)
   target_link_options(ttyd PRIVATE /STACK:67108864)       # deep recompiled call chains: 64 MB main stack

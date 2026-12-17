@@ -13,7 +13,7 @@ Where the code is:
 
 Output: gba_blocks_N.c (one C function per block), gba_table.c (the dispatch table and the RAM block list).
 
-usage: gbarecomp.py bios.bin game.gba trace.txt outdir
+usage: gbarecomp.py bios.bin game.gba trace.txt[,learned.txt] outdir
 """
 import os
 import struct
@@ -80,6 +80,30 @@ def H(v):
     return '0x%08xu' % (v & 0xffffffff)
 
 
+# T99z101 gc2pc_gbaanyram: code that runs from RAM is translated position-independent.  While PI_BASE is set (the address a
+# RAM block was translated at), every value that comes from the instruction's own address (the PC as an operand, return
+# addresses, branch targets, literal-pool addresses) is written relative to c->xb, the address the block runs at now; the same
+# function then serves those bytes wherever the game put them.  Thumb's word-aligned PC reads (ldr rX,[pc,#n], add rX,pc,#n)
+# need the block at the same place within a word: ALIGN[0] records that the block used one.
+PI_BASE = None
+ALIGN = [False]
+
+
+def P(v):
+    if PI_BASE is None:
+        return H(v)
+    d = (v - PI_BASE) & 0xffffffff
+    if d == 0:
+        return 'c->xb'
+    if d >= 0x80000000:
+        return '(c->xb - 0x%xu)' % (0x100000000 - d)
+    return '(c->xb + 0x%xu)' % d
+
+
+def mark_align():
+    ALIGN[0] = True
+
+
 def ror(v, r):
     r &= 31
     return ((v >> r) | (v << (32 - r))) & 0xffffffff if r else v
@@ -93,16 +117,16 @@ def arm_insn(i, pc, img):
     if cond == 14:
         return code, ends, succ
     if cond == 15:
-        return 'gba_undef(c, %s); c->cycles += 2; return;' % H(pc + 4), True, [(4, 0)]
+        return 'gba_undef(c, %s); c->cycles += 2; return;' % P(pc + 4), True, [(4, 0)]
     return 'if (gba_cond(c, %d)) { %s }' % (cond, code), False, succ
 
 
 def R(r, pc, extra=0):
-    return H(pc + 8 + extra) if r == 15 else 'c->r[%d]' % r
+    return P(pc + 8 + extra) if r == 15 else 'c->r[%d]' % r
 
 
 def RD(r, pc):   # direct register read: what the interpreter sees in c->r[15] (the instruction's own address)
-    return H(pc) if r == 15 else 'c->r[%d]' % r
+    return P(pc) if r == 15 else 'c->r[%d]' % r
 
 
 def latch(pc):   # leaving the BIOS: the BIOS's last prefetched opcode
@@ -159,24 +183,24 @@ def arm_body(i, pc, img):
         return arm_dp(i, pc)
     if k in (2, 3):
         if (i & 0x02000010) == 0x02000010:
-            return 'gba_undef(c, %s); c->cycles += 2; return;' % H(pc + 4), True, [(4, 0)]
+            return 'gba_undef(c, %s); c->cycles += 2; return;' % P(pc + 4), True, [(4, 0)]
         return arm_ldr_str(i, pc, img)
     if k == 4:
-        return ('c->r[15] = %s; if (gba_block_transfer(c, %s, %s)) { c->cycles += 2; return; }' % (H(pc), H(i), H(pc)),
+        return ('c->r[15] = %s; if (gba_block_transfer(c, %s, %s)) { c->cycles += 2; return; }' % (P(pc), H(i), P(pc)),
                 False, [])
     if k == 5:
         off = ((i & 0xffffff) ^ 0x800000) - 0x800000
         t = (pc + 8 + off * 4) & 0xffffffff
         s = ''
         if i & (1 << 24):
-            s = 'c->r[14] = %s; ' % H(pc + 4)
+            s = 'c->r[14] = %s; ' % P(pc + 4)
         succ = [(t, 0)]
         if i & (1 << 24):
             succ.append((pc + 4, 0))
-        return s + pcw(H(t)), True, succ
+        return s + pcw(P(t)), True, succ
     if k == 7 and (i & 0x0f000000) == 0x0f000000:
-        return 'gba_swi(c, %s); c->cycles += 2; return;' % H(pc + 4), True, [(8, 0), (pc + 4, 0)]
-    return 'gba_undef(c, %s); c->cycles += 2; return;' % H(pc + 4), True, [(4, 0)]
+        return 'gba_swi(c, %s); c->cycles += 2; return;' % P(pc + 4), True, [(8, 0), (pc + 4, 0)]
+    return 'gba_undef(c, %s); c->cycles += 2; return;' % P(pc + 4), True, [(4, 0)]
 
 
 DP_LOGIC = {0, 1, 8, 9, 12, 13, 14, 15}
@@ -263,7 +287,7 @@ def arm_ldr_str(i, pc, img):
         else:
             s += 'c->r[%d] = v;' % rd
     else:
-        v = H(pc + 12) if rd == 15 else 'c->r[%d]' % rd
+        v = P(pc + 12) if rd == 15 else 'c->r[%d]' % rd
         s += 'const u32 v = %s; %s(c, addr, v); %s' % (v, 'gba_write8' if byte else 'gba_write32', wbs)
     return s + ' }', ends, []
 
@@ -286,7 +310,7 @@ def arm_halfword(i, pc):
         else:
             s += 'c->r[%d] = v;' % rd
     else:
-        v = H(pc + 12) if rd == 15 else 'c->r[%d]' % rd
+        v = P(pc + 12) if rd == 15 else 'c->r[%d]' % rd
         s += 'gba_write16(c, addr, %s); %s' % (v, wbs)
     return s + ' }', ends, []
 
@@ -333,13 +357,13 @@ def thumb_insn(i, pc, img):
             }[op], False, []
         if (i & 0xfc00) == 0x4400:
             op, rd, rs = (i >> 8) & 3, (i & 7) | ((i >> 4) & 8), (i >> 3) & 15
-            b = H(pc + 4) if rs == 15 else 'c->r[%d]' % rs
+            b = P(pc + 4) if rs == 15 else 'c->r[%d]' % rs
             if op == 0:
                 if rd == 15:
-                    return pcw('(%s + %s) & ~1u' % (H(pc + 4), b)), True, []
+                    return pcw('(%s + %s) & ~1u' % (P(pc + 4), b)), True, []
                 return 'c->r[%d] += %s;' % (rd, b), False, []
             if op == 1:
-                return 'gba_sub_f(c, %s, %s, 1);' % (H(pc + 4) if rd == 15 else 'c->r[%d]' % rd, b), False, []
+                return 'gba_sub_f(c, %s, %s, 1);' % (P(pc + 4) if rd == 15 else 'c->r[%d]' % rd, b), False, []
             if op == 2:
                 if rd == 15:
                     return pcw('%s & ~1u' % b), True, []
@@ -348,7 +372,8 @@ def thumb_insn(i, pc, img):
                     % b), True, []
         if (i & 0xf800) == 0x4800:
             a = ((pc + 4) & ~3) + (i & 0xff) * 4
-            return 'c->r[%d] = gba_read32(c, %s); c->cycles += 1;' % ((i >> 8) & 7, H(a)), False, []
+            mark_align()
+            return 'c->r[%d] = gba_read32(c, %s); c->cycles += 1;' % ((i >> 8) & 7, P(a)), False, []
         rd = i & 7
         addr = 'c->r[%d] + c->r[%d]' % ((i >> 3) & 7, (i >> 6) & 7)
         return {
@@ -382,7 +407,9 @@ def thumb_insn(i, pc, img):
     if top == 5:
         if not (i & 0x1000):
             rd = (i >> 8) & 7
-            base = 'c->r[13]' if i & 0x800 else H((pc + 4) & ~3)
+            if not i & 0x800:
+                mark_align()
+            base = 'c->r[13]' if i & 0x800 else P((pc + 4) & ~3)
             return 'c->r[%d] = %s + %d;' % (rd, base, (i & 0xff) * 4), False, []
         if (i & 0xff00) == 0xb000:
             o = (i & 0x7f) * 4
@@ -408,7 +435,7 @@ def thumb_insn(i, pc, img):
             if r:
                 s += 'gba_write32(c, a, c->r[14]); '
             return s + '}', False, []
-        return 'gba_undef(c, %s); return;' % H(pc + 2), True, [(4, 0)]
+        return 'gba_undef(c, %s); return;' % P(pc + 2), True, [(4, 0)]
     if top == 6:
         if not (i & 0x1000):
             rb, lst = (i >> 8) & 7, i & 0xff
@@ -417,7 +444,7 @@ def thumb_insn(i, pc, img):
                 if i & 0x800:
                     return ('{ const u32 a = c->r[%d]; const u32 v = gba_read32(c, a); c->r[%d] = a + 0x40; %s }'
                             % (rb, rb, pcw('v & ~1u'))), True, []
-                return '{ const u32 a = c->r[%d]; gba_write32(c, a, %s); c->r[%d] = a + 0x40; }' % (rb, H(pc + 6), rb), False, []
+                return '{ const u32 a = c->r[%d]; gba_write32(c, a, %s); c->r[%d] = a + 0x40; }' % (rb, P(pc + 6), rb), False, []
             if i & 0x800:
                 s = '{ u32 a = c->r[%d]; c->cycles += 1; ' % rb
                 for k in range(8):
@@ -436,20 +463,20 @@ def thumb_insn(i, pc, img):
             return s + 'c->r[%d] = nb; }' % rb, False, []
         cc = (i >> 8) & 15
         if cc == 15:
-            return 'gba_swi(c, %s); c->cycles += 2; return;' % H(pc + 2), True, [(8, 0), (pc + 2, 1)]
+            return 'gba_swi(c, %s); c->cycles += 2; return;' % P(pc + 2), True, [(8, 0), (pc + 2, 1)]
         if cc == 14:
-            return 'gba_undef(c, %s); return;' % H(pc + 2), True, [(4, 0)]
+            return 'gba_undef(c, %s); return;' % P(pc + 2), True, [(4, 0)]
         off = ((i & 0xff) ^ 0x80) - 0x80
         t = (pc + 4 + off * 2) & 0xffffffff
-        return 'if (gba_cond(c, %d)) { %s }' % (cc, pcw(H(t))), False, [(t, 1)]
+        return 'if (gba_cond(c, %d)) { %s }' % (cc, pcw(P(t))), False, [(t, 1)]
     op = (i >> 11) & 3
     if op == 0:
         off = ((i & 0x7ff) ^ 0x400) - 0x400
         t = (pc + 4 + off * 2) & 0xffffffff
-        return pcw(H(t)), True, [(t, 1)]
+        return pcw(P(t)), True, [(t, 1)]
     if op == 2:
         off = ((i & 0x7ff) ^ 0x400) - 0x400
-        return 'c->r[14] = %s;' % H(pc + 4 + (off << 12)), False, []
+        return 'c->r[14] = %s;' % P(pc + 4 + (off << 12)), False, []
     if op == 3:
         succ = [(pc + 2, 1)]
         hi = img.h(pc - 2) if img.ok(pc - 2) else None
@@ -457,8 +484,8 @@ def thumb_insn(i, pc, img):
             off = ((hi & 0x7ff) ^ 0x400) - 0x400
             t = (pc - 2 + 4 + (off << 12) + ((i & 0x7ff) << 1)) & 0xffffffff
             succ.append((t & ~1, 1))
-        return ('{ const u32 t = c->r[14] + %d; c->r[14] = %s; %s }' % ((i & 0x7ff) << 1, H((pc + 2) | 1), pcw('t & ~1u'))), True, succ
-    return 'gba_undef(c, %s); return;' % H(pc + 2), True, [(4, 0)]
+        return ('{ const u32 t = c->r[14] + %d; c->r[14] = %s; %s }' % ((i & 0x7ff) << 1, P((pc + 2) | 1), pcw('t & ~1u'))), True, succ
+    return 'gba_undef(c, %s); return;' % P(pc + 2), True, [(4, 0)]
 
 
 # ------------------------------------------------------------------------------------------------ blocks
@@ -508,6 +535,22 @@ def jump_table(img, blk, thumb):
         dp_pc = (i & 0x0c00f000) == 0x0000f000 and ((i >> 21) & 15) in (4, 13) and (i & 15) != 14
         if not (ldr_pc or dp_pc):
             return []
+    # T99z101: a table of offsets: "ldr rX, [pc, rY, lsl #2]" then "add pc, pc, rX" (Crash Bandicoot - The Huge Adventure's
+    # sound mixer, in RAM): the entries are distances from the add's PC + 8
+    if not thumb and (i & 0x0ffff000) == 0x008ff000 and (i & 0xff0) == 0:
+        rx = i & 15
+        for (p, ii, code, ends, succ) in blk[-3:-1]:
+            if (ii & 0x0fff0ff0) == 0x079f0100 and ((ii >> 12) & 15) == rx:
+                out = []
+                for k in range(256):
+                    v = img.w(p + 8 + 4 * k)
+                    if v is None or v & 3 or not (v < 0x8000 or v >= 0xffff8000):
+                        break
+                    t = (pc + 8 + v) & 0xffffffff
+                    if not img.ok(t):
+                        break
+                    out.append((t, 0))
+                return out
     starts = [(pc + (2 if thumb else 4) + 3) & ~3]
     for (p, ii, code, ends, succ) in blk:   # tables named in the literal pool: "ldr rX, [pc, #n]"
         if thumb and (ii >> 11) == 9:
@@ -587,44 +630,173 @@ def plausible_thumb(img, a):
     return True
 
 
+def prologues(ov, base, n, t):
+    """function starts in a region: Thumb "push {.., lr}", ARM "stmfd sp!, {.., lr}" """
+    if t:
+        return [base + i for i in range(0, n - 1, 2) if ((ov.h(base + i) or 0) & 0xff00) == 0xb500]
+    return [base + i for i in range(0, n - 3, 4) if ((ov.w(base + i) or 0) & 0xffff4000) == 0xe92d4000]
+
+
+def clean_in(ov, base, n, a, t, span=0x2000):
+    """the function at a decodes as code inside the region: no undefined instruction, no block running off the region's end
+    (branches leaving the region are allowed: calls to code elsewhere)"""
+    work = [a]
+    seen = {a}
+    k = 0
+    ret = False
+    while work:
+        x = work.pop()
+        blk = decode_block(ov, x, t, ())
+        if not blk:
+            return False
+        for (pc, i, code, ends, succ) in blk:
+            k += 1
+            if 'gba_undef' in code:
+                return False
+        if not blk[-1][3] and len(blk) < MAX_BLOCK:
+            return False
+        e = blk[-1][1]   # a return: Thumb "pop {.., pc}" / "bx rX"; ARM "bx rX" / "ldmfd sp!, {.., pc}" / "mov pc, lr"
+        if (t and ((e & 0xff00) == 0xbd00 or (e & 0xff87) == 0x4700)) or \
+                (not t and (e == 0xe1a0f00e or (e & 0xfffffff0) == 0xe12fff10 or (e & 0xffff8000) == 0xe8bd8000)):
+            ret = True
+        for sa, st in block_successors(blk, t):
+            sa &= ~(1 if st else 3)
+            if st == t and base <= sa < base + n and abs(sa - a) < span and sa not in seen:
+                seen.add(sa)
+                work.append(sa)
+        if k > 3000:
+            return False
+    return ret   # T99z101: a function returns somewhere (data that decodes cleanly rarely does)
+
+
+def region_blocks(base, data, starts, t):
+    """the blocks of code in a region (base: its address, data: its bytes) from the starts and what they branch to inside it:
+    [(address, thumb, the block's bytes)]"""
+    ov = Snapshot(base, data)
+    out = []
+    seen = set()
+    work = list(starts)
+    lo, hi = base, base + len(data)
+    while work and len(seen) < 20000:
+        a = work.pop()
+        if a in seen or not (lo <= a < hi):
+            continue
+        seen.add(a)
+        blk = decode_block(ov, a, t, ())
+        if not blk:
+            continue
+        used = blk[-1][0] + (2 if t else 4) - a
+        out.append((a, t, bytes(data[a - base:a - base + used])))
+        for sa, st in block_successors(blk, t, ov):
+            sa &= ~(1 if st else 3)
+            if st == t and lo <= sa < hi:
+                work.append(sa)
+    return out
+
+
 def copied_code(rom, ram, copies):
-    """code the game copies from the cartridge into RAM: every function in a copied region whose code ran (so its mode is known)
-    is converted at the RAM address, with the copied bytes; it is used only while RAM holds exactly those bytes"""
-    have = set((a, t, d) for (a, t, d) in ram)
+    """code the game copies from the cartridge into RAM.  T99z101: every copied region, also where nothing in it ran while
+    discovering: the functions in it (a prologue and clean code) in either mode, and in the mode seen running, everything
+    reachable from what ran.  The blocks are position-independent, so they serve the same bytes at any address."""
     out = []
     done = set()
     for (dst, src, ln) in copies:
         o = src - 0x08000000
-        if o < 0 or o + ln > len(rom) or (dst, src, ln) in done:
+        key = (dst, src, ln)
+        if o < 0 or o + ln > len(rom) or key in done:
             continue
-        done.add((dst, src, ln))
+        done.add(key)
         data = rom[o:o + ln]
         ov = Snapshot(dst, data)
         for t in (0, 1):
             ran = [a for (a, tt, d) in ram if tt == t and dst <= a < dst + ln and data[a - dst:a - dst + len(d)] == d]
-            if not ran:
-                continue
-            starts = set(ran)
-            if t:
-                starts |= set(dst + i for i in range(0, ln - 1, 2) if (ov.h(dst + i) or 0) & 0xff00 == 0xb500)   # push {.., lr}
+            starts = [p for p in prologues(ov, dst, ln, t) if clean_in(ov, dst, ln, p, t)]
+            if starts and not ran and dst not in starts and clean_in(ov, dst, ln, dst, t):
+                starts.append(dst)   # the region's first function (it may have no prologue)
+            starts = ran + starts
+            if starts:
+                out += region_blocks(dst, data, starts, t)
+    return out
+
+
+def rom_arm_code(rom):
+    """T99z101: ARM functions in the cartridge (a "stmfd sp!, {.., lr}" prologue and clean code).  ARM code in a cartridge is
+    mostly copied into the fast RAM before it runs (the cartridge's 16-bit bus makes ARM slow there); converted as RAM code it
+    is ready wherever and whenever the game copies it, also where discovery never saw the copy."""
+    img = Snapshot(0x08000000, rom)
+    out = []
+    n = len(rom)
+    for o in range(0, n - 3, 4):
+        if (rom[o + 3], rom[o + 2]) != (0xe9, 0x2d) or not (rom[o + 1] & 0x40):
+            continue
+        a = 0x08000000 + o
+        if not clean_in(img, 0x08000000, n, a, 0, 0x1000):
+            continue
+        w0 = max(0, o - 0x1000)
+        w1 = min(n, o + 0x1000)
+        out += region_blocks(0x08000000 + w0, rom[w0:w1], [a], 0)
+    return out
+
+
+def lz77(src, o):
+    """the BIOS's LZ77 format (type 0x10) at offset o: the bytes, or None when it is not a valid stream"""
+    if o + 4 > len(src) or src[o] != 0x10:
+        return None
+    size = src[o + 1] | src[o + 2] << 8 | src[o + 3] << 16
+    out = bytearray()
+    p = o + 4
+    while len(out) < size:
+        if p >= len(src):
+            return None
+        flags = src[p]
+        p += 1
+        for k in range(8):
+            if len(out) >= size:
+                break
+            if flags & (0x80 >> k):
+                if p + 1 >= len(src):
+                    return None
+                b0, b1 = src[p], src[p + 1]
+                p += 2
+                ln = (b0 >> 4) + 3
+                d = ((b0 & 15) << 8 | b1) + 1
+                if d > len(out):
+                    return None
+                for _ in range(ln):
+                    out.append(out[-d])
             else:
-                starts |= set(dst + i for i in range(0, ln - 3, 4) if (ov.w(dst + i) or 0) & 0xffff4000 == 0xe92d4000)   # stmfd sp!, {.., lr}
-            work = list(starts)
-            while work:
-                a = work.pop()
-                blk = decode_block(ov, a, t, ())
-                if not blk:
-                    continue
-                used = blk[-1][0] + (2 if t else 4) - a
-                code = data[a - dst:a - dst + used]
-                if (a, t, code) not in have:
-                    have.add((a, t, code))
-                    out.append((a, t, code))
-                for sa, st in block_successors(blk, t, ov):
-                    sa &= ~(1 if st else 3)
-                    if st == t and dst <= sa < dst + ln and sa not in starts:
-                        starts.add(sa)
-                        work.append(sa)
+                if p >= len(src):
+                    return None
+                out.append(src[p])
+                p += 1
+    return bytes(out[:size])
+
+
+def packed_code(rom, streams):
+    """T99z101: code kept compressed in the cartridge (LZ77 streams the discovery program found holding code: Z lines),
+    unpacked here and converted as RAM code: the functions in it, in either mode"""
+    out = []
+    for o in sorted(set(streams)):
+        data = lz77(rom, o)
+        if not data:
+            continue
+        base = 0x02000000
+        ov = Snapshot(base, data)
+        for t in (0, 1):
+            starts = [p for p in prologues(ov, base, len(data), t) if clean_in(ov, base, len(data), p, t)]
+            if starts:
+                out += region_blocks(base, data, starts, t)
+    return out
+
+
+def learned_code(learned):
+    """T99z101 gc2pc_gbalearn: code in RAM the game reached while playing that was not converted (L lines from learned.txt):
+    the code from there and what it branches to inside the RAM saved with it, and the functions around it in that mode"""
+    out = []
+    for (t, at, base, data) in learned:
+        ov = Snapshot(base, data)
+        starts = [at] + [p for p in prologues(ov, base, len(data), t) if clean_in(ov, base, len(data), p, t)]
+        out += region_blocks(base, data, starts, t)
     return out
 
 
@@ -641,17 +813,32 @@ def main():
     entries = set([(0x00, 0), (0x04, 0), (0x08, 0), (0x18, 0), (0x08000000, 0)])
     ram = []
     copies = []
-    if os.path.exists(trace):
-        for line in open(trace):
+    streams = []
+    learned = []
+    nlearn = 0
+    for tr in [x for x in trace.split(',') if x]:   # T99z101: the discovery trace, then learned.txt (code reached while playing)
+        if not os.path.exists(tr):
+            continue
+        for line in open(tr):
             p = line.split()
             if len(p) >= 3 and p[0] == 'J':
                 a = int(p[2], 16)
                 if img.ok(a):
+                    if (a, 1 if p[1] == 'T' else 0) not in entries and tr != trace.split(',')[0]:
+                        nlearn += 1
                     entries.add((a, 1 if p[1] == 'T' else 0))
             elif len(p) >= 4 and p[0] == 'R':
                 ram.append((int(p[2], 16), 1 if p[1] == 'T' else 0, bytes.fromhex(p[3])))
             elif len(p) >= 4 and p[0] == 'C':
                 copies.append((int(p[1], 16), int(p[2], 16), int(p[3], 16)))
+            elif len(p) >= 3 and p[0] == 'Z':
+                streams.append(int(p[1], 16) - 0x08000000)
+            elif len(p) >= 5 and p[0] == 'L':
+                try:
+                    learned.append((1 if p[1] == 'T' else 0, int(p[2], 16), int(p[3], 16), bytes.fromhex(p[4])))
+                    nlearn += 1
+                except ValueError:
+                    pass
     traced = len(entries)
     # Thumb function pointers in the ROM
     ptrs = 0
@@ -662,6 +849,29 @@ def main():
                 and clean_function(img, v & ~1, 1):
             entries.add((v & ~1, 1))
             ptrs += 1
+    # T99z101 gc2pc_gbabiosscan (GC2PC_NO_GBABIOSSCAN=1: off): the BIOS's functions (its calls are reached through a table, so
+    # reading from the vectors missed some: Kirby - Nightmare in Dream Land stopped in the BIOS's ArcTan2 at 0x4fc): every Thumb
+    # "push {.., lr}" and ARM "stmfd sp!, {.., lr}", and every BIOS address stored in the BIOS, where the code is clean
+    nbios = 0
+    if os.environ.get('GC2PC_NO_GBABIOSSCAN') != '1':
+        for o in range(0, len(bios) - 3, 2):
+            h = struct.unpack_from('<H', bios, o)[0]
+            if (h & 0xff00) == 0xb500 and (o, 1) not in entries and plausible_thumb(img, o) and clean_function(img, o, 1):
+                entries.add((o, 1))
+                nbios += 1
+            if o & 2:
+                continue
+            w = struct.unpack_from('<I', bios, o)[0]
+            k = None
+            if (w & 0xffff4000) == 0xe92d4000:
+                k = (o, 0)
+            elif 0x100 <= w < len(bios) and (w & 1) and plausible_thumb(img, w & ~1):
+                k = (w & ~1, 1)
+            elif 0x100 <= w < len(bios) and not (w & 3):
+                k = (w, 0)
+            if k and k not in entries and clean_function(img, k[0], k[1]):
+                entries.add(k)
+                nbios += 1
     # everything reachable
     work = list(entries)
     seen = set(entries)
@@ -676,8 +886,20 @@ def main():
     entries = seen
     nran = len(ram)
     ram += copied_code(rom, ram, copies)
-    print('gbarecomp: %d entries (%d from the discovery run, %d ROM pointers), %d RAM blocks (%d ran, %d more from copied code)'
-          % (len(entries), traced, ptrs, len(ram), nran, len(ram) - nran))
+    ncopied = len(ram) - nran
+    anyram = os.environ.get('GC2PC_NO_GBAANYRAM') != '1'
+    nrom = npacked = 0
+    if anyram:
+        x = rom_arm_code(rom)
+        nrom = len(x)
+        ram += x
+        x = packed_code(rom, streams)
+        npacked = len(x)
+        ram += x
+    ram += learned_code(learned)
+    print('gbarecomp: %d entries (%d from the discovery run, %d ROM pointers, %d BIOS functions), %d RAM blocks (%d ran, %d from '
+          'copied code, %d from ARM code in the cartridge, %d from packed code, %d places learned while playing)'
+          % (len(entries), traced, ptrs, nbios, len(ram), nran, ncopied, nrom, npacked, nlearn))
     # emit
     blocks = sorted(entries)
     per_file = 1500
@@ -694,21 +916,54 @@ def main():
                 names.append((a, t, name))
                 emit_block(f, name, blk, a, t, img)
     # RAM blocks
+    # T99z101: RAM blocks are position-independent (P): one function per mode and bytes (and place in a word, for Thumb code
+    # that reads the PC word-aligned)
+    global PI_BASE
     ramnames = []
+    rfiles = []
+    seen = {}
+    f = None
+    for (a, t, data) in ram:
+        snap = Snapshot(a, data)
+        PI_BASE = a
+        ALIGN[0] = False
+        blk = decode_block(snap, a, t, ())
+        PI_BASE = None
+        if not blk:
+            continue
+        used = blk[-1][0] + (2 if t else 4) - a
+        code = bytes(data[:used])
+        al = ALIGN[0]
+        key = (t, code, (a & 3) if al else -1) if anyram else (a, t, code)   # GC2PC_NO_GBAANYRAM: one per address, as before
+        if key in seen:
+            continue
+        if f is None or len(ramnames) % per_file == 0:
+            if f is not None:
+                f.close()
+            fn = 'gba_ram_%d.c' % len(rfiles)
+            rfiles.append(fn)
+            f = open(os.path.join(outdir, fn), 'w')
+            f.write('/* generated by tools/gba/gbarecomp.py (gc2pc T99z101): code that runs from RAM, position-independent */\n'
+                    '#include "gba_xlat.h"\n\n')
+        name = 'R%s_%08x_%d' % ('T' if t else 'A', a, len(ramnames))
+        seen[key] = name
+        PI_BASE = a
+        blk = decode_block(snap, a, t, ())
+        emit_block(f, name, blk, a, t)
+        PI_BASE = None
+        f.write('const u8 %s_code[%d] = {%s};\n' % (name, used, ','.join('0x%02x' % b for b in code)))
+        ramnames.append((a, t, used, name, al))
+    if f is not None:
+        f.close()
     with open(os.path.join(outdir, 'gba_ram.c'), 'w') as f:
-        f.write('/* generated by tools/gba/gbarecomp.py (gc2pc T99z72): code that runs from RAM, with its bytes */\n#include "gba_xlat.h"\n\n')
-        for k, (a, t, data) in enumerate(ram):
-            snap = Snapshot(a, data)
-            blk = decode_block(snap, a, t, ())
-            used = (blk[-1][0] + (2 if t else 4) - a) if blk else 0
-            name = 'R%s_%08x_%d' % ('T' if t else 'A', a, k)
-            emit_block(f, name, blk, a, t)
-            f.write('static const u8 %s_code[%d] = {%s};\n' % (name, max(used, 1), ','.join('0x%02x' % b for b in data[:used]) or '0'))
-            ramnames.append((a, t, used, name))
+        f.write('/* generated by tools/gba/gbarecomp.py (gc2pc T99z72): the list of code that runs from RAM, with its bytes */\n'
+                '#include "gba_xlat.h"\n\n')
+        for (a, t, used, name, al) in ramnames:
+            f.write('void %s(Gba* c);\nextern const u8 %s_code[%d];\n' % (name, name, used))
         f.write('const GbaRamBlock gba_ram_blocks[] = {\n')
-        for (a, t, used, name) in ramnames:
-            f.write('  {0x%08xu, %d, %d, %s, %s_code},\n' % (a, t, used, name, name))
-        f.write('  {0, 0, 0, 0, 0}};\nconst int gba_ram_block_count = %d;\n' % len(ramnames))
+        for (a, t, used, name, al) in ramnames:
+            f.write('  {0x%08xu, %d, %d, %s, %s_code, %d},\n' % (a, t, used, name, name, 1 if al else 0))
+        f.write('  {0, 0, 0, 0, 0, 0}};\nconst int gba_ram_block_count = %d;\n' % len(ramnames))
     with open(os.path.join(outdir, 'gba_table.c'), 'w') as f:
         f.write('/* generated by tools/gba/gbarecomp.py (gc2pc T99z72): the dispatch table */\n#include "gba_xlat.h"\n\n')
         for (a, t, name) in names:
@@ -724,13 +979,15 @@ def main():
         f.write('const char gba_conv_title[] = "%s (%s)";\nconst unsigned gba_conv_rom_size = %du;\nconst unsigned gba_conv_rom_sum = 0x%08xu;\n'
                 % (title, code, len(rom), h))
     with open(os.path.join(outdir, 'gba_files.txt'), 'w') as f:
-        f.write('\n'.join(files + ['gba_ram.c', 'gba_table.c']) + '\n')
+        f.write('\n'.join(files + rfiles + ['gba_ram.c', 'gba_table.c']) + '\n')
     return 0
 
 
 def emit_block(f, name, blk, start, thumb, img=None):
     f.write('void %s(Gba* c) {\n' % name)
     fc = 'c->fcost[%d][%d]' % ((start >> 24) & 15, thumb)   # WAITCNT can change inside a block: read the table each time
+    if PI_BASE is not None:   # T99z101: RAM code runs wherever its bytes are: the fetch cost of the RAM it runs in now
+        fc = 'c->fcost[(c->xb >> 24) & 15][%d]' % thumb
     for (pc, i, code, ends, succ) in blk:
         if pc < 0x4000 and img is not None and 'return;' in code:   # leaving the BIOS: its last prefetched opcode stays readable
             code = code.replace('return;', '{ if (c->r[15] >= 0x4000) c->bios_latch = 0x%08xu; return; }' % (img.w((pc + 8) & 0x3ffc) or 0))
@@ -739,7 +996,7 @@ def emit_block(f, name, blk, start, thumb, img=None):
         f.write('}\n')
         return
     nxt = (blk[-1][0] + (2 if thumb else 4)) if blk else start
-    f.write('  c->r[15] = 0x%08xu;\n}\n' % nxt)
+    f.write('  c->r[15] = %s;\n}\n' % P(nxt))
 
 
 if __name__ == '__main__':

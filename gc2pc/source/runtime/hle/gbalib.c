@@ -27,6 +27,7 @@ static struct {
     void* (*open)(const uint8_t*, uint32_t, const uint8_t*, uint32_t, const uint8_t*, uint32_t);
     void (*keys)(void*, uint32_t); int (*run)(void*, int32_t); const uint16_t* (*picture)(void*, uint32_t*);
     int (*sound)(void*, int16_t*, int); const uint8_t* (*save)(void*, uint32_t*, int*); void (*close)(void*);
+    int (*learn)(void*, char*, int);   /* T99z101: optional (older libraries have none) */
     char dir[1024]; unsigned long long save_at, now; int save_due;
     int16_t last[2];
 } g_gba;
@@ -125,6 +126,7 @@ void gbalib_start(void) {
         *(void**)&g_gba.keys = gbp_sym("gc2pc_gba_keys"); *(void**)&g_gba.run = gbp_sym("gc2pc_gba_run");
         *(void**)&g_gba.picture = gbp_sym("gc2pc_gba_picture"); *(void**)&g_gba.sound = gbp_sym("gc2pc_gba_sound");
         *(void**)&g_gba.save = gbp_sym("gc2pc_gba_save"); *(void**)&g_gba.close = gbp_sym("gc2pc_gba_close");
+        *(void**)&g_gba.learn = gbp_sym("gc2pc_gba_learn");
         if (!g_gba.version || g_gba.version() != 1 || !g_gba.open || !g_gba.run || !g_gba.picture || !g_gba.sound || !g_gba.save || !g_gba.close || !g_gba.keys) {
             fprintf(stderr, "[gbp] T99z72: %s is from another gc2pc version: convert the game again\n", lp); g_gba.mod = NULL; return; }
         atexit(gbp_gba_exit);
@@ -148,6 +150,49 @@ void gbalib_start(void) {
     }
     free(b); free(r); free(sv);
 }
+/* T99z101 gc2pc_gbalearn (GC2PC_NO_GBALEARN=1: off, as before: the picture just stops): when the game reaches code the
+ * conversion did not find, the Player shows that this part isn't converted yet over the last picture (it was a black or frozen
+ * screen), and the library's note of where the game went (its address, and for code in RAM the RAM around it) is added to
+ * learned.txt in the cartridge's folder.  Converting the game again reads learned.txt and converts that code too. */
+static int gbp_learn_on(void) { static int v = -1; if (v < 0) { const char* e = getenv("GC2PC_NO_GBALEARN"); v = !(e && *e == '1'); } return v; }
+static void gbp_learn_write(void) {
+    if (!gbp_learn_on() || !g_gba.learn || !g_gba.g) return;
+    static char buf[1 << 15];
+    const int n = g_gba.learn(g_gba.g, buf, (int)sizeof buf);
+    if (n <= 0 || n >= (int)sizeof buf) return;
+    char p[1100]; snprintf(p, sizeof p, "%s/learned.txt", g_gba.dir);
+    uint32_t on = 0; uint8_t* old = gbp_load(p, &on);   /* the same note is written once */
+    int have = 0;
+    if (old) { char* t = (char*)realloc(old, on + 1); if (t) { t[on] = 0; have = strstr(t, buf) != NULL; free(t); } else free(old); }
+    if (!have) {
+        FILE* f = gbp_fopen(p, "ab");
+        if (f) { fwrite(buf, 1, (size_t)n, f); fclose(f); }
+    }
+    fprintf(stderr, "[gbp] T99z101: %s %s: convert the game again to add this part\n", have ? "already noted in" : "noted in", p);
+}
+static const char g_font_chars[] = " '(),-./0123456789:>ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+static const unsigned char g_font[][7] = {{0x00,0x00,0x00,0x00,0x00,0x00,0x00}, {0x04,0x04,0x08,0x00,0x00,0x00,0x00}, {0x02,0x04,0x08,0x08,0x08,0x04,0x02}, {0x08,0x04,0x02,0x02,0x02,0x04,0x08}, {0x00,0x00,0x00,0x00,0x0c,0x04,0x08}, {0x00,0x00,0x00,0x1f,0x00,0x00,0x00}, {0x00,0x00,0x00,0x00,0x00,0x0c,0x0c}, {0x00,0x01,0x02,0x04,0x08,0x10,0x00}, {0x0e,0x11,0x13,0x15,0x19,0x11,0x0e}, {0x04,0x0c,0x04,0x04,0x04,0x04,0x0e}, {0x0e,0x11,0x01,0x02,0x04,0x08,0x1f}, {0x1f,0x02,0x04,0x02,0x01,0x11,0x0e}, {0x02,0x06,0x0a,0x12,0x1f,0x02,0x02}, {0x1f,0x10,0x1e,0x01,0x01,0x11,0x0e}, {0x06,0x08,0x10,0x1e,0x11,0x11,0x0e}, {0x1f,0x01,0x02,0x04,0x08,0x08,0x08}, {0x0e,0x11,0x11,0x0e,0x11,0x11,0x0e}, {0x0e,0x11,0x11,0x0f,0x01,0x02,0x0c}, {0x00,0x0c,0x0c,0x00,0x0c,0x0c,0x00}, {0x08,0x04,0x02,0x01,0x02,0x04,0x08}, {0x0e,0x11,0x11,0x1f,0x11,0x11,0x11}, {0x1e,0x11,0x11,0x1e,0x11,0x11,0x1e}, {0x0e,0x11,0x10,0x10,0x10,0x11,0x0e}, {0x1e,0x11,0x11,0x11,0x11,0x11,0x1e}, {0x1f,0x10,0x10,0x1e,0x10,0x10,0x1f}, {0x1f,0x10,0x10,0x1e,0x10,0x10,0x10}, {0x0e,0x11,0x10,0x17,0x11,0x11,0x0f}, {0x11,0x11,0x11,0x1f,0x11,0x11,0x11}, {0x0e,0x04,0x04,0x04,0x04,0x04,0x0e}, {0x07,0x02,0x02,0x02,0x02,0x12,0x0c}, {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, {0x10,0x10,0x10,0x10,0x10,0x10,0x1f}, {0x11,0x1b,0x15,0x15,0x11,0x11,0x11}, {0x11,0x11,0x19,0x15,0x13,0x11,0x11}, {0x0e,0x11,0x11,0x11,0x11,0x11,0x0e}, {0x1e,0x11,0x11,0x1e,0x10,0x10,0x10}, {0x0e,0x11,0x11,0x11,0x15,0x12,0x0d}, {0x1e,0x11,0x11,0x1e,0x14,0x12,0x11}, {0x0f,0x10,0x10,0x0e,0x01,0x01,0x1e}, {0x1f,0x04,0x04,0x04,0x04,0x04,0x04}, {0x11,0x11,0x11,0x11,0x11,0x11,0x0e}, {0x11,0x11,0x11,0x11,0x11,0x0a,0x04}, {0x11,0x11,0x11,0x15,0x15,0x15,0x0a}, {0x11,0x11,0x0a,0x04,0x0a,0x11,0x11}, {0x11,0x11,0x0a,0x04,0x04,0x04,0x04}, {0x1f,0x01,0x02,0x04,0x08,0x10,0x1f}};
+
+static const char* const g_msg[] = { "THIS PART OF THE GAME", "ISN'T CONVERTED YET.", "", "CONVERT THE GAME AGAIN", "TO ADD IT:", "LAUNCHER SETTINGS >", "GAME BOY GAMES > CONVERT" };
+enum { MSG_LINES = 7, MSG_TOP = (160 - MSG_LINES * 10) / 2 };
+static int glyph_px(char ch, int gx, int gy) {
+    const char* f = strchr(g_font_chars, ch);
+    if (!f || !ch || gx < 0 || gx >= 5 || gy < 0 || gy >= 7) return 0;
+    return (g_font[f - g_font_chars][gy] >> (4 - gx)) & 1;
+}
+/* one pixel of the message over the picture (the disc's colour order; white text on a darkened box) */
+static unsigned short gbp_msg_px(unsigned x, unsigned y, unsigned short v) {
+    if (y + 6 < MSG_TOP || y >= MSG_TOP + MSG_LINES * 10 + 4 || x < 12 || x >= 228) return v;
+    if (y >= MSG_TOP && y < MSG_TOP + MSG_LINES * 10) {
+        const int line = (int)(y - MSG_TOP) / 10, gy = (int)(y - MSG_TOP) % 10;
+        const char* t = g_msg[line];
+        const int w = (int)strlen(t) * 6 - 1, x0 = (240 - w) / 2;
+        const int cx = (int)x - x0;
+        if (cx >= 0 && cx < w + 1 && glyph_px(t[cx / 6], cx % 6, gy)) return 0x7fff;
+    }
+    return (unsigned short)((v >> 2) & 0x1ce7);   /* each colour at a quarter */
+}
+
 /* one 4-line strip of the Game Boy's last finished picture, in the disc's colour order (red in bits 10-14).
  * T99z85 gc2pc_gbalatch: the picture is taken once, at the frame's first strip, and every strip of that frame comes from it.
  * The 40 strips are sent over a whole frame while the Game Boy keeps running, so a new picture could finish half way: the top
@@ -162,6 +207,7 @@ int gbalib_strip(unsigned y0, unsigned short out[960]) {
     for (unsigned i = 0; i < 960; i++) {
         const uint16_t v = pic[(y0 + i / 240u) * 240u + i % 240u];
         out[i] = (unsigned short)(((v & 31u) << 10) | (v & 0x3e0u) | ((v >> 10) & 31u));
+        if (g_gba.stopped == 2) out[i] = gbp_msg_px(i % 240u, y0 + i / 240u, out[i]);   /* T99z101 */
     }
     return 1;
 }
@@ -171,7 +217,11 @@ int gbalib_sound(unsigned keys, unsigned long long now_us, unsigned lv[8][2]) {
     g_gba.now = now_us;
     if (!g_gba.stopped) {
         g_gba.keys(g_gba.g, keys & 0x3ffu);
-        if (g_gba.run(g_gba.g, 4096) < 0) { g_gba.stopped = 1; fprintf(stderr, "[gbp] T99z72: the Game Boy game reached code the conversion did not find: it stops here (please report the game)\n"); }
+        if (g_gba.run(g_gba.g, 4096) < 0) {
+            g_gba.stopped = 1;
+            fprintf(stderr, "[gbp] T99z72: the Game Boy game reached code the conversion did not find: it stops here\n");
+            if (gbp_learn_on()) { gbp_learn_write(); g_gba.stopped = 2; }   /* T99z101: the message on the picture */
+        }
     }
     int16_t s[16]; const int n = g_gba.sound(g_gba.g, s, 8);
     for (int k = 0; k < 8; k++) {
