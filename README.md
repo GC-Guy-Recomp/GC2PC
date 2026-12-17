@@ -7,7 +7,7 @@ You bring your own games and BIOS files. **Nothing from Nintendo or from any gam
 
 **USA versions only.** gc2pc works with the USA (NTSC-U) releases of GameCube games, whose game ID has `E` as its fourth letter (for example `GALE01`), and with USA Game Boy, Game Boy Color and Game Boy Advance games. European (PAL) and Japanese versions are not supported yet.
 
-Current version: **3.1.1** · Windows 10/11 (64-bit) ·
+Current version: **3.1.1** · Windows 10/11 (64-bit)
 
 This is a passion project that I've wanted as a reality for most of my adult life. The Gamecube has always been my favorite console and I've always wanted to play my games on pc. I've been working with Claude for months on making a universal re-compiler for every game on the system, but I'm also the only one who has been testing these games. Progress has been a little slow, but I feel like now it's at the point where other people can finally enjoy some of their childhood classics, but in a more modern experience. I work on this when I can and any feedback is appreciated. The more feedback, the sooner I can make this completely universal. I recommend using the Gamecube Menu launcher while using this program for the best experience. Enjoy! 
 
