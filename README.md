@@ -12,7 +12,6 @@ Current version: **3.1.1** · Windows 10/11 (64-bit) · early test build
 This is a passion project that I've wanted as a reality for most of my adult life. The Gamecube has always been my favorite console and I've always wanted to play my games on pc. I've been working with Claude for months on making a universal re-compiler for every game on the system, but I'm also the only one who has been testing these games. Progress has been a little slow, but I feel like now it's at the point where other people can finally enjoy some of their childhood classics, but in a more modern experience. I work on this when I can and any feedback is appreciated. The more feedback, the sooner I can make this completely universal. I recommend using the Gamecube Menu launcher while using this program for the best experience. Enjoy! 
 
 
-
 ## Contents
 - [Recent changes](#recent-changes)
 - [What you get](#what-you-get)
@@ -72,6 +71,7 @@ This is a passion project that I've wanted as a reality for most of my adult lif
 
 ## Setup
 1. **Get gc2pc.** Download `gc2pc_portable_X.X.X.zip` from the [Releases](../../releases) page and unzip it anywhere, such as `C:\Games\gc2pc`.
+
 2. **Keep the folder layout.** The folders must stay next to each other:
    ```
    gc2pc_portable_X.X.X\
@@ -300,128 +300,136 @@ Without them everything else works, including DLSS anti-aliasing and upscaling. 
 These results come from the developer's own testing. Your results may differ.
 The **48:9** column shows how well widescreen up to triple monitors works: **Yes**, **Partial** or **No**.
 
-97 games tested: **23** fully working, **64** playable, with known issues, **10** partly working.
 
-### Fully working (23)
-No known problems in the developer's tests.
 
-| Game | ID | 48:9 |
-|---|---|---|
-| Burnout | `GBOE51` | Yes |
-| Burnout 2 - Point of Impact | `GB4E51` | Yes |
-| Capcom vs. SNK 2 EO | `GEOE08` | Yes |
-| Chibi-Robo! Plug into Adventure! | `GGTE01` | Partial |
-| Crash Nitro Kart (USA) | `GCNE7D` | Yes |
-| Disney-Pixar The Incredibles | `GICE78` | Yes |
-| Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
-| Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
-| Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | Yes |
-| Pac-Man World Rally (USA) | `G89EAF` | Yes |
-| Pikmin 2 | `GPVE01` | Yes |
-| Rampage - Total Destruction | `GXNE5D` | Yes |
-| Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes |
-| Sonic Riders | `GXEE8P` | Yes |
-| Soulcalibur II | `GRSEAF` | Yes |
-| Spyro - Enter the Dragonfly | `GS8E7D` | Yes |
-| Super Smash Bros. Melee (v1.02) | `GALE01` | Yes |
-| Swingerz Golf | `GWGE4F` | Yes |
-| Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
-| Viewtiful Joe | `GVJE08` | Yes |
-| WarioWare, Inc. - Mega Party Game$! | `GZWE01` | Partial |
-| Worms 3D | `GWMP8P` | Yes |
-| Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
-### Playable, with known issues (64)
-You can play these; the notes say what is still wrong.
+### Mostly or Fully working
+Playable from start to finish. (May have widescreen pop-ins or other non-game breaking issues)
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
 | Animal Crossing | `GAFE01` | Partial | Widescreen pop-in fix doesn't work |
 | Backyard Sports - Baseball 2007 | `GA7E70` | Partial | Character image isn't displayed in ui that shows character info when in gameplay. |
 | Beach Spikers - Virtua Beach Volleyball | `GBSE8P` | Yes | Some shadow pop-ins. Widescreen pop-in fix not working |
-| Billy Hatcher and the Giant Egg | `GEZE8P` | Yes | Widescreen pop-in fix doesn't work |
-| Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Game crashed when loading gameplay. |
+| Billy Hatcher and the Giant Egg | `GEZE8P` | Partial | Widescreen pop-in fix doesn't work |
+| Burnout | `GBOE51` | Yes |
+| Burnout 2 - Point of Impact | `GB4E51` | Yes |
+| Capcom vs. SNK 2 EO | `GEOE08` | Yes |
+| Chibi-Robo! Plug into Adventure! | `GGTE01` | Partial |
 | Crash Bandicoot - The Wrath of Cortex | `GCBE7D` | Partial | Framerate drops in levels. Widescreen pop-in fix not working. |
+| Crash Nitro Kart (USA) | `GCNE7D` | Yes |
 | Crash Tag Team Racing | `G9RE7D` | Partial | Some frame rate drops in gameplay. Widescreen pop-in fix not working. |
 | Dave Mirra Freestyle BMX 2 | `GBXE51` | Yes | The boot videos and graphics in-game are a little darker than they should be. |
-| Digimon Rumble Arena 2 | `GD6EB2` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
+| Digimon Rumble Arena 2 | `GD6EB2` | Yes | Widescreen pop-in fix doesn't work |
 | Digimon World 4 | `GDJEB2` | Partial | Character models don't fit in the menu when in 48:9. |
-| Dragon Ball Z - Budokai 2 | `GZ3E70` | Yes | Some UI elements are stretched out in 48:9. |
+| Disney-Pixar The Incredibles | `GICE78` | Yes |
+| Dragon Ball Z - Budokai (USA) | `GD7E70` | Yes |
+| Dragon Ball Z - Budokai 2 | `GZ3E70` | Partial | Some UI elements are stretched out in 48:9. |
 | Ed, Edd n Eddy - The Mis-Edventures (USA) | `GE9E5D` | Partial | Framerate drops in gameplay. Widescreen pop-in fix not working. |
-| F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
 | Fire Emblem - Path of Radiance | `GFEE01` | Partial | Some screens are solid white on the right. |
-| Game Boy Player Start-Up Disc | `UGPE01` | Yes | Some Game Boy games have poor audio. If a game reaches a part that was not converted yet, the Player says so on the screen; converting the game again adds that part. |
-| Godzilla - Destroy All Monsters Melee | `GZDE70` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
+| Game Boy Player Start-Up Disc | UGPE01 | Yes | Some games work great, others may have small issues. Must be run with the Gamecube Launcher |
+| Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
+| Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
-| Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
-| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Yes | Some graphics are incorrect in LoZ and AoL. |
+| Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Widescreen pop-in fix not working |
+| Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 
+4:3 area and arrows over machines aren't staying over the machines. |
+| Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. |
+| Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
-| LEGO Star Wars II - The Original Trilogy | `GL7E64` | Yes | Widescreen pop-in fix does not work |
+| LEGO Star Wars II - The Original Trilogy | `GL7E64` | Partial | Widescreen popin fix does not work |
 | Luigi's Mansion | `GLME01` | Partial | When navigating the save files, the audio is shortened and glitched. UI elements don't match up quite right on the menu when not in a 4:3 aspect ratio. |
-| Madagascar | `GGZE52` | Partial | A vertical line down the middle in 48:9 but it looks mostly fine in 4:3. |
+| Madagascar | `GGZE52` | Partial | A black vertical line down the middle in 48:9 |
 | Madden NFL 08 | `GQ8E69` | Yes | EA boot video is mostly green. Players are darker than they should be when in a match. |
 | Mario Golf - Toadstool Tour (USA) | `GFTE01` | Yes | Missing or incorrect graphics. |
-| Mario Kart - Double Dash!! | `GM4E01` | Yes | Widescreen pop-in fix not working |
-| Mario Party 4 (USA) (v1.01) | `GMPE01` | Yes | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. Score display is darker than it should be. |
+| Mario Kart - Double Dash!! | `GM4E01` | Partial | Widescreen pop-in fix not working |
 | Mario Superstar Baseball | `GYQE01` | Partial | Widescreen pop-in fix not working. |
+| Mario Party 4 (USA) (v1.01) | `GMPE01` | Partial | Widescreen pop-in fix not working |
 | Mat Hoffman's Pro BMX 2 | `GMHE52` | Partial | Graphics popin just passed the 4:3 area when playing in 48:9. |
-| Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
 | Metroid Prime (USA) (v1.02) | `GM8E01` | Yes | In game models aren't the right lighting like black meteors, the dark ship, and samus looks dark. |
-| Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Graphics popin just passed the 4:3 area when playing in 48:9. |
+| Metroid Prime 2 - Echoes | `G2ME01` | Partial | Graphical pop-ins during gameplay. Widescreen pop-in fix not working |
 | Naruto Clash of Ninja 2 | `GNUEDA` | Yes | Zooms passed the first screen during boot. |
-| NCAA College Basketball 2K3 | `GNKE8P` | Partial | Crashes just before the main menu. |
+| NFL Blitz Pro (USA) | `GFVE5D` | Partial | Widescreen pop-in fix doesn't work |
 | NFL Blitz 2003 (USA) | `GO3E5D` | Yes | Huge audio stutters in the main menu. |
-| NFL Blitz Pro (USA) | `GFVE5D` | Yes | Graphical popins outside the 4:3 area when playing in 48:9. |
-| Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
-| Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using 48:9. |
-| Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
+| Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom | `GQPE78` | Yes | Weird shadows in game play. Graphics would popin and disappear when using |
+| Nickelodeon SpongeBob SquarePants - Lights, Camera, Pants! | `GQQE78` | Yes |
+| Pac-Man World Rally (USA) | `G89EAF` | Yes |
 | Paper Mario - The Thousand-Year Door | `G8ME01` | Partial | With widescreen pop-in fix, the ui is slightly off when in a battle. |
 | Pikmin | `GPIE01` | Yes | Zooms passed the nintendo logo at boot. |
+| Pikmin 2 | `GPVE01` | Yes |
 | Pokemon Colosseum | `GC6E01` | Yes | Some pokemon models like Sharpedo are weirdly textured. |
 | Pokemon XD - Gale of Darkness (USA) | `GXXE01` | Yes | Move animations such as shadow ball produce weird lines. Some pokemon have weird textures like Claydol or Sharpedo. |
+| Rampage - Total Destruction | `GXNE5D` | Yes |
 | Shadow The Hedgehog | `GUPE8P` | Partial | Main menu doesn't reach the bottom of the screen. Blurry white bar on the top and sides of the screen when in gameplay. |
 | Shonen Jump's One Piece - Grand Adventure (USA) | `GOQEAF` | Yes | Framerate is a bit lower than it should be. |
-| Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. Characters pop-in when getting into gameplay. |
+| Shrek 2 (USA) | `G3RE52` | Yes | At the start of gameplay, the cutscene background is solid white. |
+| Simpsons, The - Hit & Run (USA) | `GHQE7D` | Yes | 
 | Sonic Heroes | `G9SE8P` | Yes | Graphical glitches when in game play. |
-| Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
-| Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
+| Sonic Riders | `GXEE8P` | Yes |
+| Soulcalibur II | `GRSEAF` | Yes |
+| Spyro - Enter the Dragonfly | `GS8E7D` | Yes |
 | SSX 3 | `GXBE69` | Yes | Graphical issues on boot videos. |
-| SSX Tricky | `GSTE69` | Partial | No graphics during boot sequence videos, but the audio continues. Shadows are too big when in 48:9. |
+| SSX Tricky | `GSTE69` | Partial | No graphics during boot sequence videos, but the audio continues. Shadows are too big when in 48:9 |
 | Star Fox Assault | `GF7E01` | Yes | Character images are missing in the text boxes while in game. |
 | Super Mario Strikers | `G4QE01` | Partial | Loading screen shows 2 loading bars. Stadium video when starting a match is mostly a blue color with widescreen popin fix enabled. |
 | Super Mario Sunshine | `GMSE01` | Yes | Reflections on the water aren't quite right. Widescreen pop-in fix stops working as well after picking up FLUDD - Other characters will pop-in after getting FLUDD. |
-| Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9. Widescreen pop-in fix not working. |
-| Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
+| Super Monkey Ball (USA) | `GMBE8P` | Partial | Map isn't within the circle it should be when in levels in 48:9 Widescreen pop-in fix not working. |
+| Super Smash Bros. Melee (v1.02) | `GALE01` | Yes | 
+| Swingerz Golf | `GWGE4F` | Yes | 
 | Tak and the Power of Juju | `GJUE78` | Partial | Boot videos are stretched out in 48:9. Widescreen pop-in fix not working. |
-| The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly,. |
+| The Fairly OddParents - Shadow Showdown | `GFOE78` | Yes | Some characters models glitch out for a frame randomly. |
 | Tiger Woods PGA Tour 2005 (Disc 1) | `G5TE69` | Partial | Widescreen pop-in fix not working. |
+| Tiger Woods PGA Tour 2005 (Disc 2) | `G5TE69` | Yes |
+| Tony Hawk's Pro Skater 3 | `GT3E52` | Yes | Music stutters in gameplay. Green bar at the top of boot videos. Weird shadows in some levels. |
 | Tony Hawk's American Wasteland | `GWJE52` | Partial | I saw a solid grey screen at the beginning of booting before it started showing the actual boot videos. Widescreen pop-in fix not working. |
 | Tony Hawk's Underground | `GTDE52` | Partial | Widescreen pop-in fix not working. |
+| Viewtiful Joe | `GVJE08` | Yes |
+| WarioWare, Inc. - Mega Party Game$! | `GZWE01` | Partial |
 | Wario World (USA) | `GWWE01` | Yes | In gameplay, the shadow is located too far away. |
+| Worms 3D | `GWMP8P` | Yes |
+| Yu-Gi-Oh! - The Falsebound Kingdom | `GYFEA4` | Yes |
 
-### Partly working (10)
-Boots, but with serious problems.
+
+
+
+### Partially working
+You can boot these, but they may be unplayable.
 
 | Game | ID | 48:9 | Known issues |
 |---|---|---|---|
 | Call of Duty - Finest Hour (USA) | `GCOE52` | Yes | Huge frame rate drops in gameplay. Game audio randomly turned into a loud glitchy error during gameplay. |
+| F-Zero GX | `GFZE01` | Partial | Main menu has many glitchy, flashing and missing graphics. Huge frame drops and stuttering in gameplay. Black screen during gameplay. |
+| Mario Power Tennis (v1.01) | `GOME01` | Partial | Crashed on a second boot. |
+| Mega Man - Network Transmission | `GREE08` | Partial | Frame rate is half when in levels. |
+| Nickelodeon Jimmy Neutron - Boy Genius - Attack of the Twonkies | `GJYE78` | Partial | Crashed when loading gameplay. |
+| Nickelodeon SpongeBob SquarePants - The Movie | `GGVE78` | Partial | Loading gameplay takes many minutes. Weird shadows in game play. Widescreen pop-in fix not working. |
+| Super Monkey Ball 2 (USA) | `GM2E8P` | Partial | Many graphical glitches in game play. Many graphical glitches in main menu. |
+
+
+
+
+### Not working
+Boots, but with serious problems.
+
+| Game | ID | 48:9 | Known issues |
+|---|---|---|---|
+| Call of Duty 2 - Big Red One (USA) | `GQCE52` | Partial | Game crashed when loading gameplay. |
 | FIFA Soccer 07 | `G4FE69` | Partial | Crashes after selecting the going into gameplay. Glitchy graphics on ea logo boot. |
 | Fight Night Round 2 | `GEYE69` | No | Glitchy graphics on boot logos. Graphics missing in the main menu. When selecting "Fight Now" the game showed a black screen and shot up to 120fps before crashing. |
-| Gauntlet - Dark Legacy | `GUNE5D` | Yes | Some audio is missing. UI text is covered in black. |
 | Mario Party 5 (USA) | `GP5E01` | No | Can't progress past the opening of the main menu. Main menu looks small. No text on the speech bubble of the main menu. |
 | NBA Street V3 | `G3VE69` | Partial | Graphical glitches throughout the game. Audio stutters throughout the game. Crashed at the start of gameplay. |
+| NCAA College Basketball 2K3 | `GNKE8P` | Partial | Crashes just before the main menu. |
 | Need for Speed - Hot Pursuit 2 | `GH2E69` | Partial | Graphical errors on boot videos and main menu. Crashed when it finished loading gameplay. |
 | Resident Evil 4 (Disc 1) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video? No longer starts gameplay. |
 | Resident Evil 4 (Disc 2) | `G4BE08` | No | Black screen most of the time. After mashing buttons, I seemed to reach the main menu but it was playing a video?. |
-| Tony Hawk's Pro Skater 3 | `GT3E52` | Yes | Music stutters in gameplay. Green bar at the top of boot videos. Weird shadows in some levels. |
+| Spider-Man 2 | `GK2E52` | Partial | no alphabet showing in main menu keyboard. Crashed when going into gameplay. |
+| Spyro - A Hero's Tail (USA) | `G5SE7D` | Partial | Froze on the main menu. |
+
+
+
 
 ## Still in progress
-- **Game fixes:** the games marked "partly working" above are worked on test round by test round.
-- **Game Boy Player Start-Up Disc:** started on its own, it has no way to choose a game yet. Start Game Boy games from the GameCube Menu.
 - **Widescreen "pop-in" fix:** this optional fix shows objects at the far edges of a 48:9 view. It doesn't work in every game yet.
-- **Pokémon XD and Colosseum:** a fix for lines across the screen and stretched models during battles is being tested.
 - **European and Japanese versions:** not supported yet. Only USA games work.
 - **Wii games:** not supported yet. GameCube comes first.
 - **Netplay:** planned.
