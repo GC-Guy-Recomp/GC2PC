@@ -332,8 +332,7 @@ Playable from start to finish. (May have widescreen pop-ins or other non-game br
 | Godzilla - Destroy All Monsters Melee | `GZDE70` | Partial | Widescreen pop-in fix doesn't work |
 | Harvest Moon - A Wonderful Life | `GYWEE9` | Yes | Widescreen pop-in fix not working |
 | Harvest Moon - Another Wonderful Life | `G4GEE9` | Yes | Widescreen pop-in fix not working |
-| Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 
-4:3 area and arrows over machines aren't staying over the machines. |
+| Kirby Air Ride | `GKYE01` | Partial | With widescreen pop-in fix: in gameplay, the map isn't in the 4:3 area and arrows over machines aren't staying over the machines. |
 | Legend of Zelda, The - Collector's Edition (USA) | `PZLE01` | Partial | Some graphics are incorrect in LoZ and AoL. |
 | Legend of Zelda, The - The Wind Waker | `GZLE01` | Yes |
 | Legend of Zelda, The - Twilight Princess (USA) | `GZ2E01` | Partial | Some graphical errors in the main menu and gameplay. Ghosting effect around characters when in game play. In gameplay, the map is stretched out when in 48:9. |
