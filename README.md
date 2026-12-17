@@ -434,8 +434,7 @@ Boots, but with serious problems.
 - **Netplay:** planned.
 - **Neural rendering (DLSS 5) on older cards:** depends on files outside gc2pc. See the DLSS section.
 - **Cartridge Art:** Gameboy games within the Gamecube launcher will look like the actual cartridges.
-- **Manuals:** Opening the box of a game within the Gamecube launcher will include the game manual.
-- **Controllers:** Steam Controller may have binding issues. 
+- **Manuals:** Opening the box of a game within the Gamecube launcher will include the game manual.
 - **GameCube Menu:** Prevent the menu from leaving full screen during conversions when already in full screen mode. 
 
 ## Reporting a problem
